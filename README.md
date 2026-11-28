@@ -72,9 +72,7 @@ NotarizeDMG uses `create-dmg`'s own building blocks (its bundled `appdmg`, the v
 - the open disk image icon has the application icon integrated
 - the DMG is signed in the next step with the identity set in Settings.
 
-| create-dmg |
-|:----|
-| ![create-dmg](Images/Finder-createdmg.png) |
+![DMG window](Images/Finder-createdmg.png)
 
 ## Note
 
