@@ -9,29 +9,25 @@
      <img width=164 src=Images/AppIcon1.png>
   </p>
 
-A macOS SwiftUI utility that notarizes a signed or unsigned DMG image with Apple, all from a single window. In Build & Notarize mode it prefers `create-dmg` when available and falls back to a built-in AppleScript + Finder workflow when it is not.
+A macOS SwiftUI utility that notarizes a signed or unsigned DMG image with Apple, all from a single window. In Build & Notarize mode it builds the DMG with `create-dmg` first.
 
-| AppleScript |
-|:----|
-| ![AppleScript](Images/AppleScript.png) |
-
-| create-dmg |
-|:----|
-| ![create-dmg](Images/createdmg.png) | 
+| |
+|:----:|
+| ![Main window](Images/createdmg.png) |
 
 ## Features
 
 | | |
 |---|---|
-| **Two modes** | **Notarize DMG** — sign and notarize an existing `.dmg`. **Build & Notarize** — create a DMG from a `.app`, then sign and notarize it, using `create-dmg` when installed or AppleScript + Finder as a fallback. |
+| **Two modes** | **Notarize DMG** — sign and notarize an existing `.dmg`. **Build & Notarize** — create a DMG from a `.app`, then sign and notarize it, using `create-dmg`, which must be installed. |
 | **Drag-and-drop** | Drop a `.dmg` or `.app` onto the window, or use *Browse…* to locate it. |
 | **Output folder** | In Build & Notarize mode, pick the folder where the resulting DMG will be saved. The choice is remembered between sessions. |
-| **One-click action** | Runs `codesign`, `xcrun notarytool submit --wait`, and `xcrun stapler staple` in sequence (preceded by either `create-dmg` or the built-in AppleScript DMG builder in Build & Notarize mode). |
+| **One-click action** | Runs `codesign`, `xcrun notarytool submit --wait`, and `xcrun stapler staple` in sequence (preceded by `create-dmg` in Build & Notarize mode). |
 | **Cancel** | Stop a running operation at any time with the *Cancel* button. |
 | **Live log** | Command output streams into a scrollable log area in real time, with *Copy* and *Clear* buttons. |
 | **Secure credentials** | Apple ID, Team ID, signing identity, and app-specific password are stored as a single JSON item in the system Keychain — never plain text. |
 | **Settings sheet** | Open with the *Settings…* button or ⌘, to enter / update credentials. |
-| **Help sheet** | In-app help covering both DMG creation paths and `create-dmg` installation, opened via the **?** button. |
+| **Help sheet** | In-app help covering DMG creation, `create-dmg` installation and the DMG window design, opened via the **?** button. |
 | **Language system** | English (default), Spanish, French, German, and Italian. Change via the *Language* menu (⌘L). |
 
 ## Add-on
@@ -40,15 +36,15 @@ NotarizeDMG requires a DMG file (digitally signed or not) as its source. This DM
 
 To easily create a DMG image with a more elegant look, I like the free command-line tool [create-dmg](https://github.com/sindresorhus/create-dmg) by *Sindresorhus*.
 
-NotarizeDMG adds `create-dmg` integration with a Build & Notarize mode that delegates DMG creation to the user's already-installed `create-dmg` npm CLI when available, and otherwise falls back to a built-in AppleScript + Finder workflow.
+NotarizeDMG adds `create-dmg` integration with a Build & Notarize mode that delegates DMG creation to the user's already-installed `create-dmg` npm CLI. `create-dmg` is required for this mode; the Notarize DMG mode works without it. When it is not installed, the app shows a notice and the *Build & Notarize* button stays disabled.
 
-Many projects use AppleScript to generate DMG images with custom Finder windows, but it has some drawbacks:
+Earlier versions fell back to an AppleScript + Finder workflow when `create-dmg` was missing. It was removed because:
 
-- It doesn't always work well on all supported macOS versions
+- the Finder often failed to apply the DMG window layout on macOS Tahoe (it worked on Golden Gate)
 - AppleScript requires the user to grant permissions in Privacy & Security → Automation
-- Applying the design to the DMG window is quite slow.
+- applying the design to the DMG window was quite slow.
 
-When `create-dmg` is installed, NotarizeDMG uses that faster path and avoids Finder Automation permission entirely. When it is not installed, the app still works through the built-in AppleScript fallback, though macOS may request Finder Automation permission.
+`create-dmg` writes the window layout directly into the DMG, without scripting the Finder, so it works on every macOS version and needs no Automation permission.
 
 The prerequisite to have `create-dmg` is Node.js 20 or later installed. One way to install Node is through the Homebrew package manager. While this is an extra step compared to installing Node directly from its own installer, it can help you avoid permissions errors and other issues.
 
@@ -67,31 +63,22 @@ The prerequisite to have `create-dmg` is Node.js 20 or later installed. One way 
 - Run<br>`npm install --global create-dmg`
 - Optional: If you get a message about<br>`allow-scripts=fs-xattr,macos-alias`<br>run<br>`npm config set allow-scripts=fs-xattr,macos-alias --location=user`
 - `create-dmg` is available in `/usr/local/bin/create-dmg` (Intel Mac) or `/opt/homebrew/bin/create-dmg` (Silicon Mac)
-- As an added benefit, the DMG image is digitally signed if it wasn't signed previously.
 
-The created DMG image has an elegant design that I really like and the process is really fast:
+NotarizeDMG uses `create-dmg`'s own building blocks (its bundled `appdmg`, the volume icon and the license agreement) with its own window design, and the process is really fast:
 
 - 2 icons: app and Applications link
-- larger icon size
-- background indicating to dragg the app onto the Applications link
-- window size adjusted to the background
-- the open disk image icon has the application icon integrated.
-
-| AppleScript |
-|:----|
-| ![AppleScript](Images/Finder-applescript.png) |
+- 128-point icons in a 600 × 320 window
+- no background picture: only the icons and a grey arrow pointing from the app to the Applications link (the Finder shows the window white, in Light and Dark mode alike)
+- the open disk image icon has the application icon integrated
+- the DMG is signed in the next step with the identity set in Settings.
 
 | create-dmg |
 |:----|
-| ![create-dmg](Images/Finder-createdmg.png) | 
+| ![create-dmg](Images/Finder-createdmg.png) |
 
-## Notes
+## Note
 
-- Try the application "as-is," without installing `create-dmg`. If you get DMG files with an attractive Finder window layout, stick with that option. If the DMGs have the basic, unappealing layout typical of standard DMGs, install `create-dmg`: the DMG creation process is significantly faster, you don't need to grant automation permissions, and the DMG images always feature an improved Finder window layout.
-- The first time you run the application in AppleScript mode, a prompt will appear informing the user that "DMGBuildNotarize uses Finder automation to create custom installation window layouts" and asking for permission for DMGBuildNotarize to send Apple Events to the Finder. You must grant this permission for the DMG to be created correctly. This is not necessary if the DMG is created in `create-dmg` mode.
-- Why is the DMG Finder window background different? 
-   - AppleScript: the window background is generated in code, with a cyan grid, a rounded blue frame and an arrow between the icons.
-   - `create-dmg`: the background is embedded as an image within the tool; since `create-dmg` is used in many different projects, I preferred to keep the original background exactly as implemented by its creator, *sindresorhus*.
+- Why does the DMG window have no background picture? It keeps the window clean: only the app, the arrow and the Applications link. The arrow is drawn by the app at build time on a transparent image (`DMGWindowDesign.swift`).
 
 ## Requirements
 
@@ -133,11 +120,11 @@ xcrun notarytool submit "<path/to/file.dmg>" \
 # 3. Attach the notarization ticket to the DMG
 xcrun stapler staple "<path/to/file.dmg>"
 ```
-Before the notarization workflow → The `create-dmg` binary is detected automatically at `/usr/local/bin/create-dmg` (Intel) or `/opt/homebrew/bin/create-dmg` (Apple Silicon). If it is not found, NotarizeDMG mounts a temporary writable DMG, applies the Finder window layout with AppleScript, compresses the image, and continues with signing, notarization, and stapling.
+Before the notarization workflow (Build & Notarize mode) → The `create-dmg` binary is detected automatically at `/usr/local/bin/create-dmg` (Intel) or `/opt/homebrew/bin/create-dmg` (Apple Silicon), among other common locations. NotarizeDMG builds the DMG with it and then continues with signing, notarization, and stapling.
 
 ## Security notes
 
-- App Sandbox is **disabled** (`com.apple.security.app-sandbox = false`). This is required so the app can invoke `codesign`, `xcrun`, `create-dmg`, `hdiutil`, and Finder automation as child operations.
+- App Sandbox is **disabled** (`com.apple.security.app-sandbox = false`). This is required so the app can invoke `codesign`, `xcrun`, `node` and `create-dmg` as child processes.
 - All four credentials are stored as a single JSON item in the system Keychain under the service name `perez987.notarizedmg` using `kSecAttrAccessibleWhenUnlocked`. They are never written to disk in plain text.
 - The app password field uses `SecureField` and is never logged.
 - Legacy per-field Keychain items (from earlier versions) are automatically migrated to the combined format on first launch and then deleted.

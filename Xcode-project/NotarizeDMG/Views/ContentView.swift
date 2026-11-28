@@ -55,7 +55,7 @@ struct ContentView: View {
                 controlsRow
 
                 if mode == .build, !manager.isCreateDMGInstalled {
-                    fallbackInfoRow
+                    createDMGRequiredRow
                 }
 
                 logBox
@@ -292,25 +292,25 @@ struct ContentView: View {
         )
     }
 
-    private var fallbackInfoRow: some View {
+    private var createDMGRequiredRow: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "wand.and.stars.inverse")
+            Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(AppTheme.accentGradient)
+                .foregroundStyle(.orange)
                 .frame(width: 24, height: 24)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(
                     NSLocalizedString(
-                        "build_fallback_title",
-                        comment: "Fallback info title"
+                        "build_requires_createdmg_title",
+                        comment: "create-dmg missing title"
                     )
                 )
                 .font(.headline.weight(.semibold))
                 Text(
                     NSLocalizedString(
-                        "build_fallback_message",
-                        comment: "Fallback info message"
+                        "build_requires_createdmg_message",
+                        comment: "create-dmg missing message"
                     )
                 )
                 .font(.callout)
@@ -347,7 +347,7 @@ struct ContentView: View {
             )
             isDisabled =
                 manager.appURL == nil || manager.outputFolder == nil
-                || !credentials.isValid
+                || !credentials.isValid || !manager.isCreateDMGInstalled
         }
 
         return Button(label) {

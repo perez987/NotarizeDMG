@@ -206,97 +206,57 @@ final class NotarizationManager: ObservableObject {
                 self.cancellationCleanupScope = nil
             }
 
-            let resultDMG: URL
+            guard let createDMGPath = findCreateDMG() else {
+                appendLog("❌ create-dmg is not installed. Install it with `npm install --global create-dmg` (see Help).\n")
+                return
+            }
 
-            if let createDMGPath = findCreateDMG() {
-                appendLog("🟦 ──── Step 1: Building DMG with create-dmg ────\n\n")
-                appendLog("Using: \(createDMGPath)\n\n")
+            appendLog("🟦 ──── Step 1: Building DMG with create-dmg ────\n\n")
+            appendLog("Using: \(createDMGPath)\n\n")
 
-                let buildLogStartIndex = log.endIndex
-                let buildResult = await shell(createDMGPath, args: [appURL.path, outputFolder.path])
-                let buildExit = buildResult.exitCode
-                let buildLogOutput = String(log[buildLogStartIndex...])
-
-                guard buildExit == 0, !isCancelled else {
-                    if isCancelled {
-                        if activeBuildCleanupContext?.buildStartDate == buildCleanupContext.buildStartDate {
-                            await removeCancelledBuildArtifactsIfPresent(
-                                using: buildCleanupContext,
-                                cleanupRequestedAt: Date()
-                            )
-                        }
-                    } else {
-                        if buildLogOutput.localizedCaseInsensitiveContains("target already exists"),
-                           let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL)
-                        {
-                            existingDMGConflictURL = conflictURL
-                            conflictAppURL = appURL
-                            conflictOutputFolderURL = outputFolder
-                        }
-                        appendLog("\n❌ create-dmg failed (exit \(buildExit)).\n")
-                    }
-                    return
-                }
-
-                guard let builtDMG = findResultingDMG(
-                    in: outputFolder,
-                    createdAfter: buildCleanupContext.buildStartDate
-                ) else {
-                    appendLog("\n❌ Could not find resulting DMG in: \(outputFolder.path)\n")
-                    return
-                }
-                resultDMG = builtDMG
+            let buildLogStartIndex = log.endIndex
+            let buildResult: ShellResult
+            if let invocation = CreateDMGNoBackground.prepare(
+                createDMGPath: createDMGPath,
+                appURL: appURL,
+                outputFolder: outputFolder
+            ) {
+                buildResult = await shell(invocation.executable, args: invocation.arguments)
+                try? FileManager.default.removeItem(at: invocation.workDirectory)
             } else {
-                appendLog("🟦 ──── Step 1: Building DMG with AppleScript fallback ────\n\n")
-                appendLog("Using the built-in Finder-based fallback because create-dmg is not installed.\n")
-                appendLog("Finder Automation permission may be requested by macOS.\n\n")
-                appendLog("- Creating DMG\n")
+                appendLog("ℹ️ This create-dmg is not the npm package: using its own window design.\n\n")
+                buildResult = await shell(createDMGPath, args: [appURL.path, outputFolder.path])
+            }
+            let buildExit = buildResult.exitCode
+            let buildLogOutput = String(log[buildLogStartIndex...])
 
-                let fallbackOutputName = expectedDMGNames(for: appURL).first
-                    ?? "\(appURL.deletingPathExtension().lastPathComponent).dmg"
-
-                do {
-                    let builder = AppleScriptDMGBuilder()
-                    resultDMG = try await builder.build(
-                        appURL: appURL,
-                        outputFolder: outputFolder,
-                        outputDMGName: fallbackOutputName,
-                        runProcess: { executable, arguments in
-                            let result = await self.shell(executable, args: arguments, outputMode: .quietAllowFailureOutput)
-                            if result.exitCode != 0, !self.isCancelled, !result.suppressedOutput.isEmpty {
-                                self.appendLog(result.suppressedOutput)
-                            }
-                            return result.exitCode
-                        },
-                        onOutput: { text in
-                            self.appendLog(text)
-                        }
-                    )
-                    guard !isCancelled else {
-                        if FileManager.default.fileExists(atPath: resultDMG.path) {
-                            do {
-                                try await removeItemWithRetries(at: resultDMG)
-                            } catch {
-                                appendLog("⚠️ Could not remove cancelled DMG artifact: \(resultDMG.lastPathComponent).\n")
-                            }
-                        }
-                        return
+            guard buildExit == 0, !isCancelled else {
+                if isCancelled {
+                    if activeBuildCleanupContext?.buildStartDate == buildCleanupContext.buildStartDate {
+                        await removeCancelledBuildArtifactsIfPresent(
+                            using: buildCleanupContext,
+                            cleanupRequestedAt: Date()
+                        )
                     }
-                    appendLog("✔ Created \"\(resultDMG.lastPathComponent)\"\n")
-                } catch {
-                    if !isCancelled {
-                        if case AppleScriptDMGBuilderError.outputAlreadyExists = error,
-                           let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL)
-                        {
-                            existingDMGConflictURL = conflictURL
-                            conflictAppURL = appURL
-                            conflictOutputFolderURL = outputFolder
-                            return
-                        }
-                        appendLog("\n❌ AppleScript fallback failed: \(error.localizedDescription)\n")
+                } else {
+                    if buildLogOutput.localizedCaseInsensitiveContains("target already exists"),
+                       let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL)
+                    {
+                        existingDMGConflictURL = conflictURL
+                        conflictAppURL = appURL
+                        conflictOutputFolderURL = outputFolder
                     }
-                    return
+                    appendLog("\n❌ create-dmg failed (exit \(buildExit)).\n")
                 }
+                return
+            }
+
+            guard let resultDMG = findResultingDMG(
+                in: outputFolder,
+                createdAfter: buildCleanupContext.buildStartDate
+            ) else {
+                appendLog("\n❌ Could not find resulting DMG in: \(outputFolder.path)\n")
+                return
             }
 
             guard !isCancelled else {
