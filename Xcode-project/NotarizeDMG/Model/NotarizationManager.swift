@@ -206,27 +206,27 @@ final class NotarizationManager: ObservableObject {
                 self.cancellationCleanupScope = nil
             }
 
-            guard let createDMGPath = findCreateDMG() else {
-                appendLog("❌ create-dmg is not installed. Install it with `npm install --global create-dmg` (see Help).\n")
+            guard let appdmgPath = findAppdmg() else {
+                appendLog("❌ appdmg is not installed. Install it with `npm install --global appdmg` (see Help).\n")
                 return
             }
 
-            appendLog("🟦 ──── Step 1: Building DMG with create-dmg ────\n\n")
-            appendLog("Using: \(createDMGPath)\n\n")
+            appendLog("🟦 ──── Step 1: Building DMG with appdmg ────\n\n")
+            appendLog("Using: \(appdmgPath)\n")
+
+            let invocation: AppdmgBuilder.Invocation
+            do {
+                invocation = try AppdmgBuilder.prepare(appURL: appURL, outputFolder: outputFolder)
+            } catch {
+                appendLog("❌ Could not prepare the DMG specification: \(error.localizedDescription)\n")
+                return
+            }
+            defer { try? FileManager.default.removeItem(at: invocation.workDirectory) }
+            appendLog("Volume name: \(invocation.title)\n")
+            appendLog("Output: \(invocation.dmgURL.path)\n\n")
 
             let buildLogStartIndex = log.endIndex
-            let buildResult: ShellResult
-            if let invocation = CreateDMGNoBackground.prepare(
-                createDMGPath: createDMGPath,
-                appURL: appURL,
-                outputFolder: outputFolder
-            ) {
-                buildResult = await shell(invocation.executable, args: invocation.arguments)
-                try? FileManager.default.removeItem(at: invocation.workDirectory)
-            } else {
-                appendLog("ℹ️ This create-dmg is not the npm package: using its own window design.\n\n")
-                buildResult = await shell(createDMGPath, args: [appURL.path, outputFolder.path])
-            }
+            let buildResult = await shell(appdmgPath, args: invocation.arguments)
             let buildExit = buildResult.exitCode
             let buildLogOutput = String(log[buildLogStartIndex...])
 
@@ -246,16 +246,8 @@ final class NotarizationManager: ObservableObject {
                         conflictAppURL = appURL
                         conflictOutputFolderURL = outputFolder
                     }
-                    appendLog("\n❌ create-dmg failed (exit \(buildExit)).\n")
+                    appendLog("\n❌ appdmg failed (exit \(buildExit)).\n")
                 }
-                return
-            }
-
-            guard let resultDMG = findResultingDMG(
-                in: outputFolder,
-                createdAfter: buildCleanupContext.buildStartDate
-            ) else {
-                appendLog("\n❌ Could not find resulting DMG in: \(outputFolder.path)\n")
                 return
             }
 
@@ -263,6 +255,7 @@ final class NotarizationManager: ObservableObject {
                 return
             }
 
+            let resultDMG = invocation.dmgURL
             guard FileManager.default.fileExists(atPath: resultDMG.path) else {
                 appendLog("\n❌ Could not find resulting DMG at: \(resultDMG.path)\n")
                 return
@@ -333,19 +326,19 @@ final class NotarizationManager: ObservableObject {
 
     // MARK: - Private helpers
 
-    /// Returns the path to the `create-dmg` binary, preferring common Homebrew
-    /// locations while also searching the current PATH.
-    var isCreateDMGInstalled: Bool {
-        findCreateDMG() != nil
+    var isAppdmgInstalled: Bool {
+        findAppdmg() != nil
     }
 
-    private func findCreateDMG() -> String? {
-        trustedCreateDMGSearchPaths()
-            .map { ($0 as NSString).appendingPathComponent("create-dmg") }
+    /// Returns the path to the `appdmg` executable, preferring common Homebrew
+    /// locations while also searching the current PATH (trusted prefixes only).
+    private func findAppdmg() -> String? {
+        trustedToolSearchPaths()
+            .map { ($0 as NSString).appendingPathComponent("appdmg") }
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    private nonisolated static func createDMGSearchPaths(environment: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
+    private nonisolated static func toolSearchPaths(environment: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
         let preferredPaths = [
             "/opt/homebrew/bin", // Homebrew (Apple Silicon)
             "/opt/homebrew/sbin",
@@ -363,10 +356,10 @@ final class NotarizationManager: ObservableObject {
             .filter { seen.insert($0).inserted }
     }
 
-    private func trustedCreateDMGSearchPaths() -> [String] {
-        let allowedPrefixes = allowedCreateDMGExecutablePrefixes()
+    private func trustedToolSearchPaths() -> [String] {
+        let allowedPrefixes = allowedToolExecutablePrefixes()
         var seen = Set<String>()
-        return Self.createDMGSearchPaths()
+        return Self.toolSearchPaths()
             .compactMap { originalPath in
                 let resolvedPath = URL(fileURLWithPath: originalPath, isDirectory: true).resolvingSymlinksInPath().path
                 let candidates = [originalPath, resolvedPath]
@@ -380,7 +373,7 @@ final class NotarizationManager: ObservableObject {
             .filter { seen.insert($0).inserted }
     }
 
-    private func allowedCreateDMGExecutablePrefixes() -> [String] {
+    private func allowedToolExecutablePrefixes() -> [String] {
         let home = NSHomeDirectory()
         return [
             "/opt/homebrew",
@@ -399,29 +392,6 @@ final class NotarizationManager: ObservableObject {
             "\(home)/Library/pnpm",
             "\(home)/bin",
         ]
-    }
-
-    /// Scans `folder` for the most-recently-created DMG file whose creation date is
-    /// after `date`. Using a pre-build timestamp rather than a name prefix avoids
-    /// issues when create-dmg derives the output name from CFBundleName (which can
-    /// differ from the .app bundle's Finder filename, e.g. hyphens vs spaces).
-    private func findResultingDMG(in folder: URL, createdAfter date: Date) -> URL? {
-        guard let files = try? FileManager.default.contentsOfDirectory(
-            at: folder,
-            includingPropertiesForKeys: [.creationDateKey],
-            options: .skipsHiddenFiles
-        ) else { return nil }
-
-        let dmgs = files.filter {
-            guard $0.pathExtension.lowercased() == "dmg" else { return false }
-            let created = (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            return created >= date
-        }
-        return dmgs.sorted { a, b in
-            let d1 = (try? a.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            let d2 = (try? b.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            return d1 > d2
-        }.first
     }
 
     private func runNotarizationSteps(dmgPath: String, credentials: CredentialsManager, stepOffset: Int) async {
@@ -549,10 +519,10 @@ final class NotarizationManager: ObservableObject {
                 process.arguments = args
 
                 // GUI apps don't inherit the user's shell PATH, so tools like `node`
-                // (required by create-dmg) are not found. Build a PATH that covers
+                // (required by appdmg) are not found. Build a PATH that covers
                 // common Homebrew and system binary locations.
                 var env = ProcessInfo.processInfo.environment
-                let allPaths = Self.createDMGSearchPaths(environment: env)
+                let allPaths = Self.toolSearchPaths(environment: env)
                 env["PATH"] = allPaths.joined(separator: ":")
                 process.environment = env
 
@@ -783,7 +753,7 @@ final class NotarizationManager: ObservableObject {
                     process.arguments = args
 
                     var env = ProcessInfo.processInfo.environment
-                    env["PATH"] = Self.createDMGSearchPaths(environment: env).joined(separator: ":")
+                    env["PATH"] = Self.toolSearchPaths(environment: env).joined(separator: ":")
                     process.environment = env
 
                     let outputPipe = Pipe()

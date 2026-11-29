@@ -54,8 +54,8 @@ struct ContentView: View {
 
                 controlsRow
 
-                if mode == .build, !manager.isCreateDMGInstalled {
-                    createDMGRequiredRow
+                if mode == .build, !manager.isAppdmgInstalled {
+                    appdmgRequiredRow
                 }
 
                 logBox
@@ -132,7 +132,7 @@ struct ContentView: View {
     private var windowHeight: CGFloat {
         switch mode {
         case .build:
-            manager.isCreateDMGInstalled ? 696 : 800
+            manager.isAppdmgInstalled ? 696 : 800
         case .notarize:
             636
         }
@@ -141,7 +141,7 @@ struct ContentView: View {
     private var logBoxMinHeight: CGFloat {
         switch mode {
         case .build:
-            manager.isCreateDMGInstalled ? 260 : 340
+            manager.isAppdmgInstalled ? 260 : 340
         case .notarize:
             260
         }
@@ -292,7 +292,7 @@ struct ContentView: View {
         )
     }
 
-    private var createDMGRequiredRow: some View {
+    private var appdmgRequiredRow: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 18, weight: .semibold))
@@ -302,15 +302,15 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(
                     NSLocalizedString(
-                        "build_requires_createdmg_title",
-                        comment: "create-dmg missing title"
+                        "build_requires_appdmg_title",
+                        comment: "appdmg missing title"
                     )
                 )
                 .font(.headline.weight(.semibold))
                 Text(
                     NSLocalizedString(
-                        "build_requires_createdmg_message",
-                        comment: "create-dmg missing message"
+                        "build_requires_appdmg_message",
+                        comment: "appdmg missing message"
                     )
                 )
                 .font(.callout)
@@ -347,7 +347,7 @@ struct ContentView: View {
             )
             isDisabled =
                 manager.appURL == nil || manager.outputFolder == nil
-                || !credentials.isValid || !manager.isCreateDMGInstalled
+                || !credentials.isValid || !manager.isAppdmgInstalled
         }
 
         return Button(label) {

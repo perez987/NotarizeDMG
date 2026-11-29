@@ -54,7 +54,7 @@ struct HelpView: View {
             }
             .padding(20)
         }
-        .frame(width: 620, height: 560)
+        .frame(width: 620, height: 620)
         .environment(\.openURL, OpenURLAction { url in
             NSWorkspace.shared.open(url)
             return .handled

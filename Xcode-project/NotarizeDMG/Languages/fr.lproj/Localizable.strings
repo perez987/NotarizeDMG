@@ -48,20 +48,20 @@
 "notarizeDMG_help" = "Aide supplémentaire de NotarizeDMG";
 "help_button_tooltip" = "Comment fonctionne la création de DMG";
 "help_title" = "Comment le DMG est créé";
-"help_step1_title" = "create-dmg crée le DMG";
-"help_step1_body" = "En mode **Créer et notariser**, NotarizeDMG crée d’abord un DMG à partir de votre `.app` signée avec [create-dmg](https://github.com/sindresorhus/create-dmg), puis le signe, le notarise et agrafe le ticket. create-dmg est requis pour ce mode ; le mode **Notariser le DMG** fonctionne sans lui.";
-"help_step2_title" = "Installer create-dmg";
-"help_step2_body" = "Pour installer create-dmg sur votre système, suivez ces étapes :\n⎯ Installez [Homebrew](https://brew.sh)\n⎯ Installez Node 20+ → `brew install node`\n⎯ Installez create-dmg → `npm install --global create-dmg`\n⎯ Facultatif → Si vous recevez un message concernant\n     `allow-scripts=fs-xattr,macos-alias`\n     exécutez\n     `npm config set allow-scripts=fs-xattr,macos-alias --location=user`";
-"help_step3_title" = "Où NotarizeDMG trouve create-dmg";
-"help_step3_body" = "⎯ create-dmg est disponible dans\n     `/usr/local/bin/create-dmg` (Mac Intel)\n     `/opt/homebrew/bin/create-dmg` (Mac Apple Silicon).\n⎯ NotarizeDMG le détecte automatiquement et l’utilise pour créer le DMG avant la notarisation.";
+"help_step1_title" = "appdmg crée le DMG";
+"help_step1_body" = "En mode **Créer et notariser**, NotarizeDMG crée d’abord un DMG à partir de votre `.app` signée avec [appdmg](https://github.com/LinusU/node-appdmg), puis le signe, le notarise et agrafe le ticket. appdmg est requis pour ce mode ; le mode **Notariser le DMG** fonctionne sans lui.";
+"help_step2_title" = "Installer appdmg";
+"help_step2_body" = "Pour installer appdmg sur votre système, suivez ces étapes :\n⎯ (1) Installez [Homebrew](https://brew.sh) et (2) installez Node → `brew install node`\n⎯ Ou téléchargez un programme d’installation de Node.js pour macOS sur [le site web](https://nodejs.org/en/download)\n⎯ Installez appdmg → `npm install --global appdmg`";
+"help_step3_title" = "Où NotarizeDMG trouve appdmg";
+"help_step3_body" = "⎯ appdmg est installé dans\n     `/usr/local/bin/appdmg` (Mac Intel)\n     `/opt/homebrew/bin/appdmg` (Mac Apple Silicon).\n⎯ NotarizeDMG le détecte automatiquement et l’utilise pour créer le DMG en exécutant `appdmg <appdmg.json> <fichier.dmg>`.";
 "help_step4_title" = "Présentation de la fenêtre du DMG";
-"help_step4_body" = "⎯ La fenêtre du DMG n’a pas d’image de fond : seulement l’icône de l’app, une flèche et le raccourci Applications.\n⎯ Le Finder affiche la fenêtre en blanc, en mode clair comme en mode sombre.\n⎯ La disposition de la fenêtre est écrite directement dans le DMG, sans piloter le Finder par script, elle fonctionne donc sur toutes les versions de macOS.";
+"help_step4_body" = "⎯ La fenêtre du DMG n’a pas d’image de fond : seulement l’icône de l’app, une flèche et le raccourci Applications.\n⎯ Le Finder affiche la fenêtre en blanc, en mode clair comme en mode sombre.\n⎯ La disposition de la fenêtre est écrite directement dans le DMG, sans piloter le Finder par script, elle fonctionne donc sur toutes les versions de macOS.\n⎯ La disposition (taille et position de la fenêtre, taille et position des icônes) provient du fichier `appdmg.json` fourni avec NotarizeDMG ; le nom du volume et la `.app` sont renseignés pour chaque DMG.";
 "help_workflow_title" = "Ce qui se passe en coulisses";
 "help_workflow_body" = "L'app exécute trois commandes en séquence :\n⎯ `codesign --sign \"<Identité>\" --timestamp \"<fichier.dmg>\"`\n⎯ `xcrun notarytool submit \"<fichier.dmg>\" --apple-id … --password … --team-id … --wait`\n⎯ `xcrun stapler staple \"<fichier.dmg>\"`";
 
-/* create-dmg requis */
-"build_requires_createdmg_title" = "create-dmg est requis";
-"build_requires_createdmg_message" = "Créer et notariser a besoin de create-dmg pour créer le DMG. Installez-le avec npm install --global create-dmg (voir l’Aide, bouton ?).";
+/* appdmg requis */
+"build_requires_appdmg_title" = "appdmg est requis";
+"build_requires_appdmg_message" = "Créer et notariser a besoin de appdmg pour créer le DMG. Installez-le avec npm install --global appdmg (voir l’Aide, bouton ?).";
 
 
 /* Alerte : DMG déjà existante */

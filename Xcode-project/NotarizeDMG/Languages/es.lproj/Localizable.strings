@@ -48,20 +48,20 @@
 "notarizeDMG_help" = "Ayuda suplementaria de NotarizeDMG";
 "help_button_tooltip" = "Cómo funciona la creación de la DMG";
 "help_title" = "Cómo se crea la DMG";
-"help_step1_title" = "create-dmg crea la DMG";
-"help_step1_body" = "En el modo **Crear y notarizar**, NotarizeDMG primero crea una DMG a partir de tu `.app` firmada con [create-dmg](https://github.com/sindresorhus/create-dmg) y después la firma, la notariza y le adjunta el ticket. create-dmg es necesaria para este modo; el modo **Notarizar DMG** funciona sin ella.";
-"help_step2_title" = "Instalar create-dmg";
-"help_step2_body" = "Para tener create-dmg en tu sistema, debes seguir estos pasos:\n⎯ Instala [Homebrew](https://brew.sh)\n⎯ Instala Node 20+ → `brew install node`\n⎯ Instala create-dmg → `npm install --global create-dmg`\n⎯ Opcional → Si recibes el mensaje\n     `allow-scripts=fs-xattr,macos-alias`\n     ejecuta\n     `npm config set allow-scripts=fs-xattr,macos-alias --location=user`";
-"help_step3_title" = "Dónde busca NotarizeDMG create-dmg";
-"help_step3_body" = "⎯ create-dmg está disponible en\n     `/usr/local/bin/create-dmg` (Mac Intel)\n     `/opt/homebrew/bin/create-dmg` (Mac Silicon).\n⎯ NotarizeDMG la detecta automáticamente y la usa para crear la DMG antes de notarizarla.";
+"help_step1_title" = "appdmg crea la DMG";
+"help_step1_body" = "En el modo **Crear y notarizar**, NotarizeDMG primero crea una DMG a partir de tu `.app` firmada con [appdmg](https://github.com/LinusU/node-appdmg) y después la firma, la notariza y le adjunta el ticket. appdmg es necesaria para este modo; el modo **Notarizar DMG** funciona sin ella.";
+"help_step2_title" = "Instalar appdmg";
+"help_step2_body" = "Para tener appdmg en tu sistema, sigue estos pasos:\n⎯ (1) Instala [Homebrew](https://brew.sh) y (2) instala Node → `brew install node`\n⎯ O descarga un instalador de Node.js para macOS desde [su web](https://nodejs.org/en/download)\n⎯ Instala appdmg → `npm install --global appdmg`";
+"help_step3_title" = "Dónde busca NotarizeDMG appdmg";
+"help_step3_body" = "⎯ appdmg se instala en\n     `/usr/local/bin/appdmg` (Mac Intel)\n     `/opt/homebrew/bin/appdmg` (Mac Silicon).\n⎯ NotarizeDMG la detecta automáticamente y la usa para crear la DMG ejecutando `appdmg <appdmg.json> <archivo.dmg>`.";
 "help_step4_title" = "Diseño de la ventana de la DMG";
-"help_step4_body" = "⎯ La ventana de la DMG no tiene imagen de fondo: solo el icono de la app, una flecha y el enlace a Aplicaciones.\n⎯ El Finder muestra la ventana en blanco, tanto en modo claro como oscuro.\n⎯ El diseño de la ventana se escribe directamente en la DMG, sin controlar el Finder con scripts, así que funciona en todas las versiones de macOS.";
+"help_step4_body" = "⎯ La ventana de la DMG no tiene imagen de fondo: solo el icono de la app, una flecha y el enlace a Aplicaciones.\n⎯ El Finder muestra la ventana en blanco, tanto en modo claro como oscuro.\n⎯ El diseño de la ventana se escribe directamente en la DMG, sin controlar el Finder con scripts, así que funciona en todas las versiones de macOS.\n⎯ El diseño (tamaño y posición de la ventana, tamaño y posición de los iconos) sale del archivo `appdmg.json` incluido en NotarizeDMG; el nombre del volumen y la `.app` se rellenan para cada DMG.";
 "help_workflow_title" = "¿Qué ocurre internamente?";
 "help_workflow_body" = "La app ejecuta tres comandos en secuencia:\n⎯ `codesign --sign \"<Identidad>\" --timestamp \"<archivo.dmg>\"`\n⎯ `xcrun notarytool submit \"<archivo.dmg>\" --apple-id … --password … --team-id … --wait`\n⎯ `xcrun stapler staple \"<archivo.dmg>\"`";
 
-/* create-dmg necesaria */
-"build_requires_createdmg_title" = "Se necesita create-dmg";
-"build_requires_createdmg_message" = "Crear y notarizar necesita create-dmg para crear la DMG. Instálala con npm install --global create-dmg (consulta la Ayuda, botón ?).";
+/* appdmg necesaria */
+"build_requires_appdmg_title" = "Se necesita appdmg";
+"build_requires_appdmg_message" = "Crear y notarizar necesita appdmg para crear la DMG. Instálala con npm install --global appdmg (consulta la Ayuda, botón ?).";
 
 
 /* Alerta: conflicto con DMG existente */
