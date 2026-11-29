@@ -21,7 +21,7 @@ Xcode-project/
                                    new files in Model/, Views/, Updater/, Languages/ are picked up automatically)
   NotarizeDMG/
     NotarizeDMGApp.swift           @main, windows (main, Help), menu commands
-    NotarizeDMG.entitlements       App Sandbox off (needed to run codesign, xcrun, node, appdmg)
+    NotarizeDMG.entitlements       App Sandbox off (needed to run codesign, xcrun, hdiutil, ditto)
     Model/
       NotarizationManager.swift    Both workflows, process runner (shell()), cancel/cleanup,
                                    existing-DMG conflict handling
