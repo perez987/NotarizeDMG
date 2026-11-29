@@ -206,13 +206,7 @@ final class NotarizationManager: ObservableObject {
                 self.cancellationCleanupScope = nil
             }
 
-            guard let appdmgPath = findAppdmg() else {
-                appendLog("❌ appdmg is not installed. Install it with `npm install --global appdmg` (see Help).\n")
-                return
-            }
-
-            appendLog("🟦 ──── Step 1: Building DMG with appdmg ────\n\n")
-            appendLog("Using: \(appdmgPath)\n")
+            appendLog("🟦 ──── Step 1: Building the DMG ────\n\n")
 
             let invocation: AppdmgBuilder.Invocation
             do {
@@ -225,12 +219,17 @@ final class NotarizationManager: ObservableObject {
             appendLog("Volume name: \(invocation.title)\n")
             appendLog("Output: \(invocation.dmgURL.path)\n\n")
 
-            let buildLogStartIndex = log.endIndex
-            let buildResult = await shell(appdmgPath, args: invocation.arguments)
-            let buildExit = buildResult.exitCode
-            let buildLogOutput = String(log[buildLogStartIndex...])
-
-            guard buildExit == 0, !isCancelled else {
+            do {
+                try await AppdmgBuilder.build(
+                    invocation,
+                    run: { executable, arguments in
+                        let result = await self.shell(executable, args: arguments, outputMode: .quietAllowFailureOutput)
+                        return (result.exitCode, result.suppressedOutput)
+                    },
+                    log: { text in self.appendLog(text) },
+                    isCancelled: { self.isCancelled }
+                )
+            } catch {
                 if isCancelled {
                     if activeBuildCleanupContext?.buildStartDate == buildCleanupContext.buildStartDate {
                         await removeCancelledBuildArtifactsIfPresent(
@@ -239,14 +238,14 @@ final class NotarizationManager: ObservableObject {
                         )
                     }
                 } else {
-                    if buildLogOutput.localizedCaseInsensitiveContains("target already exists"),
+                    if case AppdmgBuilder.PipelineError.targetExists = error,
                        let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL)
                     {
                         existingDMGConflictURL = conflictURL
                         conflictAppURL = appURL
                         conflictOutputFolderURL = outputFolder
                     }
-                    appendLog("\n❌ appdmg failed (exit \(buildExit)).\n")
+                    appendLog("\n❌ Building the DMG failed: \(error.localizedDescription)\n")
                 }
                 return
             }
@@ -326,18 +325,6 @@ final class NotarizationManager: ObservableObject {
 
     // MARK: - Private helpers
 
-    var isAppdmgInstalled: Bool {
-        findAppdmg() != nil
-    }
-
-    /// Returns the path to the `appdmg` executable, preferring common Homebrew
-    /// locations while also searching the current PATH (trusted prefixes only).
-    private func findAppdmg() -> String? {
-        trustedToolSearchPaths()
-            .map { ($0 as NSString).appendingPathComponent("appdmg") }
-            .first { FileManager.default.isExecutableFile(atPath: $0) }
-    }
-
     private nonisolated static func toolSearchPaths(environment: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
         let preferredPaths = [
             "/opt/homebrew/bin", // Homebrew (Apple Silicon)
@@ -354,44 +341,6 @@ final class NotarizationManager: ObservableObject {
         var seen = Set<String>()
         return (preferredPaths + currentPath.split(separator: ":").map(String.init))
             .filter { seen.insert($0).inserted }
-    }
-
-    private func trustedToolSearchPaths() -> [String] {
-        let allowedPrefixes = allowedToolExecutablePrefixes()
-        var seen = Set<String>()
-        return Self.toolSearchPaths()
-            .compactMap { originalPath in
-                let resolvedPath = URL(fileURLWithPath: originalPath, isDirectory: true).resolvingSymlinksInPath().path
-                let candidates = [originalPath, resolvedPath]
-                let isTrusted = candidates.contains { candidate in
-                    allowedPrefixes.contains { prefix in
-                        candidate == prefix || candidate.hasPrefix(prefix + "/")
-                    }
-                }
-                return isTrusted ? resolvedPath : nil
-            }
-            .filter { seen.insert($0).inserted }
-    }
-
-    private func allowedToolExecutablePrefixes() -> [String] {
-        let home = NSHomeDirectory()
-        return [
-            "/opt/homebrew",
-            "/usr/local",
-            "/usr/bin",
-            "/usr/sbin",
-            "/bin",
-            "/sbin",
-            "\(home)/.asdf",
-            "\(home)/.local",
-            "\(home)/.npm-global",
-            "\(home)/.nvm",
-            "\(home)/.volta",
-            "\(home)/.yarn",
-            "\(home)/Library/Application Support/pnpm",
-            "\(home)/Library/pnpm",
-            "\(home)/bin",
-        ]
     }
 
     private func runNotarizationSteps(dmgPath: String, credentials: CredentialsManager, stepOffset: Int) async {
@@ -518,8 +467,7 @@ final class NotarizationManager: ObservableObject {
                 process.executableURL = URL(fileURLWithPath: executable)
                 process.arguments = args
 
-                // GUI apps don't inherit the user's shell PATH, so tools like `node`
-                // (required by appdmg) are not found. Build a PATH that covers
+                // GUI apps don't inherit the user's shell PATH. Build one that covers
                 // common Homebrew and system binary locations.
                 var env = ProcessInfo.processInfo.environment
                 let allPaths = Self.toolSearchPaths(environment: env)
@@ -585,7 +533,7 @@ final class NotarizationManager: ObservableObject {
 
                     if usesCombinedSuppressedPipe {
                         outputGroup.enter()
-                        DispatchQueue.global(qos: .utility).async {
+                        DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
                                 let data = outPipe.fileHandleForReading.availableData
@@ -599,7 +547,7 @@ final class NotarizationManager: ObservableObject {
                         }
                     } else if !shouldLogStdoutLive {
                         outputGroup.enter()
-                        DispatchQueue.global(qos: .utility).async {
+                        DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
                                 let data = outPipe.fileHandleForReading.availableData
@@ -615,7 +563,7 @@ final class NotarizationManager: ObservableObject {
 
                     if !usesCombinedSuppressedPipe && !shouldLogStderrLive {
                         outputGroup.enter()
-                        DispatchQueue.global(qos: .utility).async {
+                        DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
                                 let data = errPipe.fileHandleForReading.availableData

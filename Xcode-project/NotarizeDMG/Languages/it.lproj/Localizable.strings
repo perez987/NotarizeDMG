@@ -48,20 +48,17 @@
 "notarizeDMG_help" = "Guida supplementare di NotarizeDMG";
 "help_button_tooltip" = "Come funziona la creazione della DMG";
 "help_title" = "Come viene creata la DMG";
-"help_step1_title" = "appdmg crea la DMG";
-"help_step1_body" = "Nella modalità **Crea e notarizza**, NotarizeDMG crea prima una DMG dalla tua `.app` firmata con [appdmg](https://github.com/LinusU/node-appdmg), poi la firma, la notarizza e applica il ticket. appdmg è necessario per questa modalità; la modalità **Notarizza DMG** funziona anche senza.";
-"help_step2_title" = "Installare appdmg";
-"help_step2_body" = "Per avere appdmg sul tuo sistema, segui questi passi:\n⎯ (1) Installa [Homebrew](https://brew.sh) e (2) installa Node → `brew install node`\n⎯ Oppure scarica un programma di installazione di Node.js per macOS dal [sito web](https://nodejs.org/en/download)\n⎯ Installa appdmg → `npm install --global appdmg`";
-"help_step3_title" = "Dove NotarizeDMG trova appdmg";
-"help_step3_body" = "⎯ appdmg viene installato in\n     `/usr/local/bin/appdmg` (Mac Intel)\n     `/opt/homebrew/bin/appdmg` (Mac Apple Silicon).\n⎯ NotarizeDMG lo rileva automaticamente e lo usa per creare la DMG eseguendo `appdmg <appdmg.json> <file.dmg>`.";
+"help_step1_title" = "Il creatore di DMG è integrato";
+"help_step1_body" = "Nella modalità **Crea e notarizza**, NotarizeDMG crea prima una DMG dalla tua `.app` firmata, poi la firma, la notarizza e applica il ticket. Il creatore di DMG fa parte dell’app: non serve installare nulla (né Node né npm). La modalità **Notarizza DMG** firma, notarizza e applica il ticket a una DMG esistente.";
+"help_step2_title" = "Come viene creata la DMG";
+"help_step2_body" = "⎯ NotarizeDMG include una versione Swift di [appdmg](https://github.com/LinusU/node-appdmg) e usa lo stesso formato `appdmg.json`.\n⎯ Crea un’immagine disco temporanea con `hdiutil`, copia la `.app`, aggiunge il collegamento ad Applicazioni e la freccia, scrive il layout della finestra e converte l’immagine nella DMG compressa finale.";
+"help_step3_title" = "Requisiti";
+"help_step3_body" = "⎯ Gli strumenti da riga di comando di Xcode (`codesign`, `notarytool`, `stapler`) → `xcode-select --install`\n⎯ Un certificato Developer ID Application e le tue credenziali Apple ID (vedi Impostazioni).";
 "help_step4_title" = "Aspetto della finestra della DMG";
 "help_step4_body" = "⎯ La finestra della DMG non ha un’immagine di sfondo: solo l’icona dell’app, una freccia e il collegamento ad Applicazioni.\n⎯ Il Finder mostra la finestra bianca, sia in modalità chiara sia scura.\n⎯ Il layout della finestra viene scritto direttamente nella DMG, senza controllare il Finder tramite script, quindi funziona su tutte le versioni di macOS.\n⎯ Il layout (dimensione e posizione della finestra, dimensione e posizione delle icone) proviene dal file `appdmg.json` incluso in NotarizeDMG; il nome del volume e la `.app` vengono inseriti per ogni DMG.";
 "help_workflow_title" = "Cosa succede dietro le quinte";
 "help_workflow_body" = "L'app esegue tre comandi in sequenza:\n⎯ `codesign --sign \"<Identità>\" --timestamp \"<file.dmg>\"`\n⎯ `xcrun notarytool submit \"<file.dmg>\" --apple-id … --password … --team-id … --wait`\n⎯ `xcrun stapler staple \"<file.dmg>\"`";
 
-/* appdmg necessario */
-"build_requires_appdmg_title" = "appdmg è necessario";
-"build_requires_appdmg_message" = "Crea e notarizza ha bisogno di appdmg per creare la DMG. Installalo con npm install --global appdmg (vedi Aiuto, pulsante ?).";
 
 
 /* Avviso: DMG già esistente */

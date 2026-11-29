@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Design of the DMG window built with appdmg (see `AppdmgBuilder`).
+/// Design of the DMG window (see `AppdmgBuilder`).
 ///
 /// The window has no background picture of its own: the "background" is a fully
 /// transparent image that holds only a grey arrow from the app icon to the Applications
@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 /// `Scripts/dmg-arrow.swift`.
 ///
 /// Window size, icon size and icon positions come from the bundled `appdmg.json`, so the
-/// arrow always joins the icons where appdmg places them.
+/// arrow always joins the icons where the build places them.
 enum DMGWindowDesign {
     /// Layout in points; icon x/y are icon centres measured from the top left of the
     /// window content, as in appdmg's `contents`.
@@ -111,7 +111,7 @@ enum DMGWindowDesign {
     }
 
     /// Writes the arrow as `url` (1x) and, next to it, the same name with `@2x` (2x).
-    /// appdmg picks up the @2x file and joins both into a Retina TIFF.
+    /// The build picks up the @2x file and joins both into a Retina TIFF.
     static func writeArrowPNGs(layout: Layout, to url: URL) throws {
         let base = url.deletingPathExtension().lastPathComponent
         let url2x = url.deletingLastPathComponent().appendingPathComponent("\(base)@2x.png")

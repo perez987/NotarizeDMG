@@ -54,10 +54,6 @@ struct ContentView: View {
 
                 controlsRow
 
-                if mode == .build, !manager.isAppdmgInstalled {
-                    appdmgRequiredRow
-                }
-
                 logBox
             }
             .padding(.horizontal, 22)
@@ -132,20 +128,13 @@ struct ContentView: View {
     private var windowHeight: CGFloat {
         switch mode {
         case .build:
-            manager.isAppdmgInstalled ? 696 : 800
+            696
         case .notarize:
             636
         }
     }
 
-    private var logBoxMinHeight: CGFloat {
-        switch mode {
-        case .build:
-            manager.isAppdmgInstalled ? 260 : 340
-        case .notarize:
-            260
-        }
-    }
+    private var logBoxMinHeight: CGFloat { 260 }
 
     private var modePicker: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -292,43 +281,6 @@ struct ContentView: View {
         )
     }
 
-    private var appdmgRequiredRow: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.orange)
-                .frame(width: 24, height: 24)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    NSLocalizedString(
-                        "build_requires_appdmg_title",
-                        comment: "appdmg missing title"
-                    )
-                )
-                .font(.headline.weight(.semibold))
-                Text(
-                    NSLocalizedString(
-                        "build_requires_appdmg_message",
-                        comment: "appdmg missing message"
-                    )
-                )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(
-            colorScheme: colorScheme,
-            cornerRadius: 24,
-            accentOpacity: 0.16
-        )
-    }
-
     private var mainActionButton: some View {
         let isRunning = manager.isRunning
         let label: String
@@ -347,7 +299,7 @@ struct ContentView: View {
             )
             isDisabled =
                 manager.appURL == nil || manager.outputFolder == nil
-                || !credentials.isValid || !manager.isAppdmgInstalled
+                || !credentials.isValid
         }
 
         return Button(label) {
