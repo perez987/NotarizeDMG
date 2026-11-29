@@ -13,7 +13,7 @@ A macOS SwiftUI utility that notarizes a signed or unsigned DMG image with Apple
 
 | |
 |:----:|
-| ![Main window](Images/createdmg.png) |
+| ![Main window](Images/Windows.png) |
 
 ## Features
 
@@ -78,7 +78,7 @@ The resulting window, and the process is really fast:
 
 To change the design (window size, icon size or positions), edit `appdmg.json` and rebuild NotarizeDMG; the arrow follows the icon positions.
 
-![DMG window](Images/Finder-createdmg.png)
+![DMG window](Images/Finder.png)
 
 ## Note
 
