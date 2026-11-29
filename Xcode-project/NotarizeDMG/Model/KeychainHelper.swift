@@ -2,7 +2,8 @@ import Foundation
 import Security
 
 enum KeychainHelper {
-    private static let service: String = Bundle.main.bundleIdentifier ?? "com.notarizedmg.app"
+    private static let service: String =
+        Bundle.main.bundleIdentifier ?? "com.notarizedmg.app"
 
     // MARK: - String helpers (used for legacy migration)
 
@@ -34,7 +35,9 @@ enum KeychainHelper {
     /// Saves or updates a [String: String] dictionary as a single JSON-encoded Keychain item.
     /// Returns true if the operation succeeded.
     @discardableResult
-    static func setDictionary(_ dict: [String: String], forKey key: String) -> Bool {
+    static func setDictionary(_ dict: [String: String], forKey key: String)
+        -> Bool
+    {
         guard let data = try? JSONEncoder().encode(dict) else { return false }
         return setData(data, forKey: key)
     }
@@ -53,8 +56,10 @@ enum KeychainHelper {
             kSecAttrService: service,
             kSecAttrAccount: key,
         ]
-        let updateStatus = SecItemUpdate(baseQuery as CFDictionary,
-                                         [kSecValueData: data] as CFDictionary)
+        let updateStatus = SecItemUpdate(
+            baseQuery as CFDictionary,
+            [kSecValueData: data] as CFDictionary
+        )
         if updateStatus == errSecItemNotFound {
             var addQuery = baseQuery
             addQuery[kSecValueData] = data
@@ -73,8 +78,11 @@ enum KeychainHelper {
             kSecMatchLimit: kSecMatchLimitOne,
         ]
         var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
+        guard
+            SecItemCopyMatching(query as CFDictionary, &result)
+                == errSecSuccess,
+            let data = result as? Data
+        else { return nil }
         return data
     }
 }

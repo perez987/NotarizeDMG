@@ -37,15 +37,16 @@ final class NotarizationManager: ObservableObject {
         let expectedDMGURLs: Set<URL>
 
         func overlaps(with context: BuildCleanupContext) -> Bool {
-            outputFolder == context.outputFolder &&
-                !expectedDMGURLs.isDisjoint(with: context.expectedDMGURLs)
+            outputFolder == context.outputFolder
+                && !expectedDMGURLs.isDisjoint(with: context.expectedDMGURLs)
         }
     }
 
     private final class CleanupProcessState: @unchecked Sendable {
         private let lock = NSLock()
         private var process: Process?
-        private var continuation: CheckedContinuation<CleanupProcessResult, Never>?
+        private var continuation:
+            CheckedContinuation<CleanupProcessResult, Never>?
         private var pendingResult: CleanupProcessResult?
         private var didDeliverResult = false
 
@@ -55,7 +56,9 @@ final class NotarizationManager: ObservableObject {
             lock.unlock()
         }
 
-        func setContinuation(_ continuation: CheckedContinuation<CleanupProcessResult, Never>) {
+        func setContinuation(
+            _ continuation: CheckedContinuation<CleanupProcessResult, Never>
+        ) {
             lock.lock()
             if let pendingResult {
                 didDeliverResult = true
@@ -116,7 +119,9 @@ final class NotarizationManager: ObservableObject {
             return
         }
         guard credentials.isValid else {
-            appendLog("❌ Missing credentials — open Settings and fill in all fields.\n")
+            appendLog(
+                "❌ Missing credentials — open Settings and fill in all fields.\n"
+            )
             return
         }
 
@@ -130,7 +135,11 @@ final class NotarizationManager: ObservableObject {
                 isRunning = false
                 currentProcess = nil
             }
-            await runNotarizationSteps(dmgPath: url.path, credentials: credentials, stepOffset: 0)
+            await runNotarizationSteps(
+                dmgPath: url.path,
+                credentials: credentials,
+                stepOffset: 0
+            )
         }
     }
 
@@ -143,12 +152,22 @@ final class NotarizationManager: ObservableObject {
             appendLog("❌ No output folder selected.\n")
             return
         }
-        buildAndNotarize(credentials: credentials, appURL: appURL, outputFolder: outputFolder)
+        buildAndNotarize(
+            credentials: credentials,
+            appURL: appURL,
+            outputFolder: outputFolder
+        )
     }
 
-    private func buildAndNotarize(credentials: CredentialsManager, appURL: URL, outputFolder: URL) {
+    private func buildAndNotarize(
+        credentials: CredentialsManager,
+        appURL: URL,
+        outputFolder: URL
+    ) {
         guard credentials.isValid else {
-            appendLog("❌ Missing credentials — open Settings and fill in all fields.\n")
+            appendLog(
+                "❌ Missing credentials — open Settings and fill in all fields.\n"
+            )
             return
         }
 
@@ -158,30 +177,45 @@ final class NotarizationManager: ObservableObject {
         conflictOutputFolderURL = nil
         activeBuildCleanupContext = nil
 
-        if let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL) {
+        if let conflictURL = findExistingExpectedDMG(
+            in: outputFolder,
+            appURL: appURL
+        ) {
             existingDMGConflictURL = conflictURL
             conflictAppURL = appURL
             conflictOutputFolderURL = outputFolder
             log = ""
-            appendLog("⚠️ DMG already exists: \(conflictURL.lastPathComponent)\n")
+            appendLog(
+                "⚠️ DMG already exists: \(conflictURL.lastPathComponent)\n"
+            )
             return
         }
 
         log = ""
         isRunning = true
         let buildCleanupContext = BuildCleanupContext(
-            outputFolder: outputFolder.resolvingSymlinksInPath().standardizedFileURL,
-            expectedDMGURLs: Set(expectedDMGURLs(in: outputFolder, appURL: appURL).map { $0.resolvingSymlinksInPath().standardizedFileURL }),
+            outputFolder: outputFolder.resolvingSymlinksInPath()
+                .standardizedFileURL,
+            expectedDMGURLs: Set(
+                expectedDMGURLs(in: outputFolder, appURL: appURL).map {
+                    $0.resolvingSymlinksInPath().standardizedFileURL
+                }
+            ),
             buildStartDate: Date()
         )
         activeBuildCleanupContext = buildCleanupContext
 
         Task { @MainActor in
             defer {
-                let cleanupRequestedAt = pendingCancelledBuildCleanupCutoffs.removeValue(forKey: buildCleanupContext.buildStartDate)
+                let cleanupRequestedAt =
+                    pendingCancelledBuildCleanupCutoffs.removeValue(
+                        forKey: buildCleanupContext.buildStartDate
+                    )
                 isRunning = false
                 currentProcess = nil
-                if activeBuildCleanupContext?.buildStartDate == buildCleanupContext.buildStartDate {
+                if activeBuildCleanupContext?.buildStartDate
+                    == buildCleanupContext.buildStartDate
+                {
                     activeBuildCleanupContext = nil
                 }
                 if let cleanupRequestedAt {
@@ -191,15 +225,18 @@ final class NotarizationManager: ObservableObject {
                     )
                     let cleanupTask = Task { @MainActor [weak self = self] in
                         guard let self else { return }
-                        await self.cleanupCancelledBuildArtifacts(using: buildCleanupContext, cleanupRequestedAt: cleanupRequestedAt)
+                        await self.cleanupCancelledBuildArtifacts(
+                            using: buildCleanupContext,
+                            cleanupRequestedAt: cleanupRequestedAt
+                        )
                     }
                     cancellationCleanupTask = cleanupTask
                 }
             }
 
             if let cancellationCleanupTask,
-               let cancellationCleanupScope,
-               cancellationCleanupScope.overlaps(with: buildCleanupContext)
+                let cancellationCleanupScope,
+                cancellationCleanupScope.overlaps(with: buildCleanupContext)
             {
                 await cancellationCleanupTask.value
                 self.cancellationCleanupTask = nil
@@ -210,12 +247,21 @@ final class NotarizationManager: ObservableObject {
 
             let invocation: AppdmgBuilder.Invocation
             do {
-                invocation = try AppdmgBuilder.prepare(appURL: appURL, outputFolder: outputFolder)
+                invocation = try AppdmgBuilder.prepare(
+                    appURL: appURL,
+                    outputFolder: outputFolder
+                )
             } catch {
-                appendLog("❌ Could not prepare the DMG specification: \(error.localizedDescription)\n")
+                appendLog(
+                    "❌ Could not prepare the DMG specification: \(error.localizedDescription)\n"
+                )
                 return
             }
-            defer { try? FileManager.default.removeItem(at: invocation.workDirectory) }
+            defer {
+                try? FileManager.default.removeItem(
+                    at: invocation.workDirectory
+                )
+            }
             appendLog("Volume name: \(invocation.title)\n")
             appendLog("Output: \(invocation.dmgURL.path)\n\n")
 
@@ -223,7 +269,11 @@ final class NotarizationManager: ObservableObject {
                 try await AppdmgBuilder.build(
                     invocation,
                     run: { executable, arguments in
-                        let result = await self.shell(executable, args: arguments, outputMode: .quietAllowFailureOutput)
+                        let result = await self.shell(
+                            executable,
+                            args: arguments,
+                            outputMode: .quietAllowFailureOutput
+                        )
                         return (result.exitCode, result.suppressedOutput)
                     },
                     log: { text in self.appendLog(text) },
@@ -231,7 +281,9 @@ final class NotarizationManager: ObservableObject {
                 )
             } catch {
                 if isCancelled {
-                    if activeBuildCleanupContext?.buildStartDate == buildCleanupContext.buildStartDate {
+                    if activeBuildCleanupContext?.buildStartDate
+                        == buildCleanupContext.buildStartDate
+                    {
                         await removeCancelledBuildArtifactsIfPresent(
                             using: buildCleanupContext,
                             cleanupRequestedAt: Date()
@@ -239,13 +291,18 @@ final class NotarizationManager: ObservableObject {
                     }
                 } else {
                     if case AppdmgBuilder.PipelineError.targetExists = error,
-                       let conflictURL = findExistingExpectedDMG(in: outputFolder, appURL: appURL)
+                        let conflictURL = findExistingExpectedDMG(
+                            in: outputFolder,
+                            appURL: appURL
+                        )
                     {
                         existingDMGConflictURL = conflictURL
                         conflictAppURL = appURL
                         conflictOutputFolderURL = outputFolder
                     }
-                    appendLog("\n❌ Building the DMG failed: \(error.localizedDescription)\n")
+                    appendLog(
+                        "\n❌ Building the DMG failed: \(error.localizedDescription)\n"
+                    )
                 }
                 return
             }
@@ -256,20 +313,28 @@ final class NotarizationManager: ObservableObject {
 
             let resultDMG = invocation.dmgURL
             guard FileManager.default.fileExists(atPath: resultDMG.path) else {
-                appendLog("\n❌ Could not find resulting DMG at: \(resultDMG.path)\n")
+                appendLog(
+                    "\n❌ Could not find resulting DMG at: \(resultDMG.path)\n"
+                )
                 return
             }
 
             appendLog("\n✅ DMG built: \(resultDMG.lastPathComponent)\n\n")
 
-            await runNotarizationSteps(dmgPath: resultDMG.path, credentials: credentials, stepOffset: 1)
+            await runNotarizationSteps(
+                dmgPath: resultDMG.path,
+                credentials: credentials,
+                stepOffset: 1
+            )
         }
     }
 
     @MainActor
     func cancel(deleteOutputDMGsInOutputFolder: Bool) {
         if deleteOutputDMGsInOutputFolder, let activeBuildCleanupContext {
-            pendingCancelledBuildCleanupCutoffs[activeBuildCleanupContext.buildStartDate] = Date()
+            pendingCancelledBuildCleanupCutoffs[
+                activeBuildCleanupContext.buildStartDate
+            ] = Date()
         }
         isCancelled = true
         currentProcess?.interrupt()
@@ -284,27 +349,38 @@ final class NotarizationManager: ObservableObject {
 
     func replaceExistingDMGAndRetry(credentials: CredentialsManager) {
         guard let conflictURL = existingDMGConflictURL,
-              let appURL = conflictAppURL,
-              let outputFolder = conflictOutputFolderURL
+            let appURL = conflictAppURL,
+            let outputFolder = conflictOutputFolderURL
         else { return }
         guard credentials.isValid else {
             clearConflictState()
-            appendLog("❌ Missing credentials — open Settings and fill in all fields.\n")
+            appendLog(
+                "❌ Missing credentials — open Settings and fill in all fields.\n"
+            )
             return
         }
         do {
-            let values = try conflictURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
+            let values = try conflictURL.resourceValues(forKeys: [
+                .isRegularFileKey, .isDirectoryKey,
+            ])
             guard values.isRegularFile == true else {
-                appendLog("❌ Existing path is not a regular DMG file and cannot be replaced.\n")
+                appendLog(
+                    "❌ Existing path is not a regular DMG file and cannot be replaced.\n"
+                )
                 return
             }
         } catch {
-            appendLog("❌ Could not validate existing DMG path: \(error.localizedDescription)\n")
+            appendLog(
+                "❌ Could not validate existing DMG path: \(error.localizedDescription)\n"
+            )
             return
         }
         do {
             try FileManager.default.removeItem(at: conflictURL)
-            if let remainingConflict = findExistingExpectedDMG(in: outputFolder, appURL: appURL) {
+            if let remainingConflict = findExistingExpectedDMG(
+                in: outputFolder,
+                appURL: appURL
+            ) {
                 existingDMGConflictURL = remainingConflict
                 conflictAppURL = appURL
                 conflictOutputFolderURL = outputFolder
@@ -312,24 +388,34 @@ final class NotarizationManager: ObservableObject {
                 return
             }
             clearConflictState()
-            appendLog("🗑️ Removed existing DMG: \(conflictURL.lastPathComponent)\n")
+            appendLog(
+                "🗑️ Removed existing DMG: \(conflictURL.lastPathComponent)\n"
+            )
         } catch {
-            appendLog("❌ Could not remove existing DMG: \(error.localizedDescription)\n")
+            appendLog(
+                "❌ Could not remove existing DMG: \(error.localizedDescription)\n"
+            )
             if !FileManager.default.fileExists(atPath: conflictURL.path) {
                 clearConflictState()
             }
             return
         }
-        buildAndNotarize(credentials: credentials, appURL: appURL, outputFolder: outputFolder)
+        buildAndNotarize(
+            credentials: credentials,
+            appURL: appURL,
+            outputFolder: outputFolder
+        )
     }
 
     // MARK: - Private helpers
 
-    private nonisolated static func toolSearchPaths(environment: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
+    private nonisolated static func toolSearchPaths(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [String] {
         let preferredPaths = [
-            "/opt/homebrew/bin", // Homebrew (Apple Silicon)
+            "/opt/homebrew/bin",  // Homebrew (Apple Silicon)
             "/opt/homebrew/sbin",
-            "/usr/local/bin", // Homebrew (Intel) / npm globals
+            "/usr/local/bin",  // Homebrew (Intel) / npm globals
             "/usr/local/sbin",
             "/usr/bin",
             "/usr/sbin",
@@ -339,21 +425,36 @@ final class NotarizationManager: ObservableObject {
 
         let currentPath = environment["PATH"] ?? ""
         var seen = Set<String>()
-        return (preferredPaths + currentPath.split(separator: ":").map(String.init))
+        return
+            (preferredPaths + currentPath.split(separator: ":").map(String.init))
             .filter { seen.insert($0).inserted }
     }
 
-    private func runNotarizationSteps(dmgPath: String, credentials: CredentialsManager, stepOffset: Int) async {
+    private func runNotarizationSteps(
+        dmgPath: String,
+        credentials: CredentialsManager,
+        stepOffset: Int
+    ) async {
         appendLog("🟦 ──── Step \(1 + stepOffset): Signing the DMG ────\n\n")
-        let verifyExit = await shell("/usr/bin/codesign", args: ["--verify", dmgPath], outputMode: .quiet).exitCode
+        let verifyExit = await shell(
+            "/usr/bin/codesign",
+            args: ["--verify", dmgPath],
+            outputMode: .quiet
+        ).exitCode
         if verifyExit == 0 {
-            appendLog("ℹ️ \(URL(fileURLWithPath: dmgPath).lastPathComponent): is already signed.\n")
+            appendLog(
+                "ℹ️ \(URL(fileURLWithPath: dmgPath).lastPathComponent): is already signed.\n"
+            )
         } else {
-            let signResult = await shell("/usr/bin/codesign", args: [
-                "--sign", credentials.signingIdentity,
-                "--timestamp",
-                dmgPath,
-            ], outputMode: .quietAllowFailureOutput)
+            let signResult = await shell(
+                "/usr/bin/codesign",
+                args: [
+                    "--sign", credentials.signingIdentity,
+                    "--timestamp",
+                    dmgPath,
+                ],
+                outputMode: .quietAllowFailureOutput
+            )
             let signExit = signResult.exitCode
             if signExit != 0, !signResult.suppressedOutput.isEmpty {
                 appendLog(signResult.suppressedOutput)
@@ -367,15 +468,21 @@ final class NotarizationManager: ObservableObject {
             appendLog("✅ Signing completed.\n\n")
         }
 
-        appendLog("\n🟦 ──── Step \(2 + stepOffset): Submitting for notarization ────\n\n")
-        let notarizeResult = await shell("/usr/bin/xcrun", args: [
-            "notarytool", "submit",
-            dmgPath,
-            "--apple-id", credentials.appleID,
-            "--password", credentials.appPassword,
-            "--team-id", credentials.teamID,
-            "--wait",
-        ], outputMode: .liveStdoutOnly)
+        appendLog(
+            "\n🟦 ──── Step \(2 + stepOffset): Submitting for notarization ────\n\n"
+        )
+        let notarizeResult = await shell(
+            "/usr/bin/xcrun",
+            args: [
+                "notarytool", "submit",
+                dmgPath,
+                "--apple-id", credentials.appleID,
+                "--password", credentials.appPassword,
+                "--team-id", credentials.teamID,
+                "--wait",
+            ],
+            outputMode: .liveStdoutOnly
+        )
         let notarizeExit = notarizeResult.exitCode
         if notarizeExit != 0, !notarizeResult.suppressedOutput.isEmpty {
             appendLog(notarizeResult.suppressedOutput)
@@ -389,10 +496,14 @@ final class NotarizationManager: ObservableObject {
         appendLog("✅ Notarization accepted.\n\n")
 
         appendLog("🟦 ──── Step \(3 + stepOffset): Stapling the ticket ────\n\n")
-        let stapleResult = await shell("/usr/bin/xcrun", args: [
-            "stapler", "staple",
-            dmgPath,
-        ], outputMode: .liveStdoutOnly)
+        let stapleResult = await shell(
+            "/usr/bin/xcrun",
+            args: [
+                "stapler", "staple",
+                dmgPath,
+            ],
+            outputMode: .liveStdoutOnly
+        )
         let stapleExit = stapleResult.exitCode
         if stapleExit != 0, !stapleResult.suppressedOutput.isEmpty {
             appendLog(stapleResult.suppressedOutput)
@@ -407,24 +518,43 @@ final class NotarizationManager: ObservableObject {
         appendLog("🎉 Done! The DMG is notarized and ready for distribution.\n")
     }
 
-    private func cleanupCancelledBuildArtifacts(using context: BuildCleanupContext, cleanupRequestedAt: Date) async {
+    private func cleanupCancelledBuildArtifacts(
+        using context: BuildCleanupContext,
+        cleanupRequestedAt: Date
+    ) async {
         var detachedMountPoints = [String]()
         var removedItems = [String]()
         var failures = [String]()
 
-        let mountedImages = await mountedDiskImages(using: context, cleanupRequestedAt: cleanupRequestedAt)
+        let mountedImages = await mountedDiskImages(
+            using: context,
+            cleanupRequestedAt: cleanupRequestedAt
+        )
         for mountedImage in mountedImages {
             for mountPoint in mountedImage.mountPoints {
-                let detachResult = await runCleanupProcess("/usr/bin/hdiutil", args: ["detach", mountPoint, "-force"])
+                let detachResult = await runCleanupProcess(
+                    "/usr/bin/hdiutil",
+                    args: ["detach", mountPoint, "-force"]
+                )
                 if detachResult.exitCode == 0 {
-                    detachedMountPoints.append(URL(fileURLWithPath: mountPoint).lastPathComponent)
+                    detachedMountPoints.append(
+                        URL(fileURLWithPath: mountPoint).lastPathComponent
+                    )
                 } else {
-                    failures.append("detach \(mountedImage.imageURL.lastPathComponent)")
+                    failures.append(
+                        "detach \(mountedImage.imageURL.lastPathComponent)"
+                    )
                 }
             }
         }
 
-        for dmgURL in dmgEntries(in: context.outputFolder).filter({ shouldCleanUpCancelledDMG(at: $0, context: context, cleanupRequestedAt: cleanupRequestedAt) }) {
+        for dmgURL in dmgEntries(in: context.outputFolder).filter({
+            shouldCleanUpCancelledDMG(
+                at: $0,
+                context: context,
+                cleanupRequestedAt: cleanupRequestedAt
+            )
+        }) {
             do {
                 try await removeItemWithRetries(at: dmgURL)
                 removedItems.append(dmgURL.lastPathComponent)
@@ -434,23 +564,36 @@ final class NotarizationManager: ObservableObject {
         }
 
         if !detachedMountPoints.isEmpty || !removedItems.isEmpty {
-            appendLog("🗑️ Removed cancelled DMG artifacts from the output folder.\n")
+            appendLog(
+                "🗑️ Removed cancelled DMG artifacts from the output folder.\n"
+            )
         }
         if !failures.isEmpty {
-            appendLog("⚠️ Could not fully clean cancelled DMG artifacts: \(failures.joined(separator: ", ")).\n")
+            appendLog(
+                "⚠️ Could not fully clean cancelled DMG artifacts: \(failures.joined(separator: ", ")).\n"
+            )
         }
     }
 
-    private func removeCancelledBuildArtifactsIfPresent(using context: BuildCleanupContext, cleanupRequestedAt: Date) async {
+    private func removeCancelledBuildArtifactsIfPresent(
+        using context: BuildCleanupContext,
+        cleanupRequestedAt: Date
+    ) async {
         let matchingDMGs = dmgEntries(in: context.outputFolder).filter {
-            shouldCleanUpCancelledDMG(at: $0, context: context, cleanupRequestedAt: cleanupRequestedAt)
+            shouldCleanUpCancelledDMG(
+                at: $0,
+                context: context,
+                cleanupRequestedAt: cleanupRequestedAt
+            )
         }
 
         for builtDMG in matchingDMGs {
             do {
                 try await removeItemWithRetries(at: builtDMG)
             } catch {
-                appendLog("⚠️ Could not remove cancelled DMG artifact: \(builtDMG.lastPathComponent) (\(error.localizedDescription)).\n")
+                appendLog(
+                    "⚠️ Could not remove cancelled DMG artifact: \(builtDMG.lastPathComponent) (\(error.localizedDescription)).\n"
+                )
             }
         }
     }
@@ -501,15 +644,19 @@ final class NotarizationManager: ObservableObject {
                     shouldReplaySuppressedOutputOnFailure = true
                 }
 
-                let usesCombinedSuppressedPipe = !shouldLogStdoutLive && !shouldLogStderrLive
-                process.standardError = usesCombinedSuppressedPipe ? outPipe : errPipe
+                let usesCombinedSuppressedPipe =
+                    !shouldLogStdoutLive && !shouldLogStderrLive
+                process.standardError =
+                    usesCombinedSuppressedPipe ? outPipe : errPipe
 
                 let lock = NSLock()
                 var suppressedOutput = ""
 
                 func streamProcessOutput(from fileHandle: FileHandle) {
                     let data = fileHandle.availableData
-                    guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
+                    guard !data.isEmpty,
+                        let text = String(data: data, encoding: .utf8)
+                    else { return }
                     Task { @MainActor [weak self] in self?.log += text }
                 }
 
@@ -525,7 +672,8 @@ final class NotarizationManager: ObservableObject {
                     }
                 }
 
-                Task { @MainActor [weak self] in self?.currentProcess = process }
+                Task { @MainActor [weak self] in self?.currentProcess = process
+                }
 
                 do {
                     try process.run()
@@ -536,9 +684,13 @@ final class NotarizationManager: ObservableObject {
                         DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
-                                let data = outPipe.fileHandleForReading.availableData
+                                let data = outPipe.fileHandleForReading
+                                    .availableData
                                 guard !data.isEmpty else { break }
-                                if let text = String(data: data, encoding: .utf8) {
+                                if let text = String(
+                                    data: data,
+                                    encoding: .utf8
+                                ) {
                                     lock.lock()
                                     suppressedOutput += text
                                     lock.unlock()
@@ -550,9 +702,13 @@ final class NotarizationManager: ObservableObject {
                         DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
-                                let data = outPipe.fileHandleForReading.availableData
+                                let data = outPipe.fileHandleForReading
+                                    .availableData
                                 guard !data.isEmpty else { break }
-                                if let text = String(data: data, encoding: .utf8) {
+                                if let text = String(
+                                    data: data,
+                                    encoding: .utf8
+                                ) {
                                     lock.lock()
                                     suppressedOutput += text
                                     lock.unlock()
@@ -566,9 +722,13 @@ final class NotarizationManager: ObservableObject {
                         DispatchQueue.global(qos: .userInitiated).async {
                             defer { outputGroup.leave() }
                             while true {
-                                let data = errPipe.fileHandleForReading.availableData
+                                let data = errPipe.fileHandleForReading
+                                    .availableData
                                 guard !data.isEmpty else { break }
-                                if let text = String(data: data, encoding: .utf8) {
+                                if let text = String(
+                                    data: data,
+                                    encoding: .utf8
+                                ) {
                                     lock.lock()
                                     suppressedOutput += text
                                     lock.unlock()
@@ -583,9 +743,15 @@ final class NotarizationManager: ObservableObject {
                     outPipe.fileHandleForReading.readabilityHandler = nil
                     errPipe.fileHandleForReading.readabilityHandler = nil
                     Task { @MainActor [weak self] in
-                        self?.log += "❌ Launch error: \(error.localizedDescription)\n"
+                        self?.log +=
+                            "❌ Launch error: \(error.localizedDescription)\n"
                     }
-                    continuation.resume(returning: ShellResult(exitCode: -1, suppressedOutput: ""))
+                    continuation.resume(
+                        returning: ShellResult(
+                            exitCode: -1,
+                            suppressedOutput: ""
+                        )
+                    )
                     return
                 }
 
@@ -595,31 +761,52 @@ final class NotarizationManager: ObservableObject {
                 lock.lock()
                 let bufferedSuppressedOutput = suppressedOutput
                 lock.unlock()
-                continuation.resume(returning: ShellResult(
-                    exitCode: process.terminationStatus,
-                    suppressedOutput: shouldReplaySuppressedOutputOnFailure ? bufferedSuppressedOutput : ""
-                ))
+                continuation.resume(
+                    returning: ShellResult(
+                        exitCode: process.terminationStatus,
+                        suppressedOutput: shouldReplaySuppressedOutputOnFailure
+                            ? bufferedSuppressedOutput : ""
+                    )
+                )
             }
         }
     }
 
-    private func mountedDiskImages(using context: BuildCleanupContext, cleanupRequestedAt: Date) async -> [(imageURL: URL, mountPoints: [String])] {
-        let result = await runCleanupProcess("/usr/bin/hdiutil", args: ["info", "-plist"])
+    private func mountedDiskImages(
+        using context: BuildCleanupContext,
+        cleanupRequestedAt: Date
+    ) async -> [(imageURL: URL, mountPoints: [String])] {
+        let result = await runCleanupProcess(
+            "/usr/bin/hdiutil",
+            args: ["info", "-plist"]
+        )
         guard result.exitCode == 0,
-              let propertyList = try? PropertyListSerialization.propertyList(from: result.outputData, options: [], format: nil) as? [String: Any],
-              let images = propertyList["images"] as? [[String: Any]]
+            let propertyList = try? PropertyListSerialization.propertyList(
+                from: result.outputData,
+                options: [],
+                format: nil
+            ) as? [String: Any],
+            let images = propertyList["images"] as? [[String: Any]]
         else { return [] }
 
         return images.compactMap { image in
-            guard let imagePath = image["image-path"] as? String else { return nil }
+            guard let imagePath = image["image-path"] as? String else {
+                return nil
+            }
 
-            let imageURL = URL(fileURLWithPath: imagePath).resolvingSymlinksInPath().standardizedFileURL
+            let imageURL = URL(fileURLWithPath: imagePath)
+                .resolvingSymlinksInPath().standardizedFileURL
             guard imageURL.pathExtension.lowercased() == "dmg",
-                  imageURL.deletingLastPathComponent() == context.outputFolder,
-                  shouldCleanUpCancelledDMG(at: imageURL, context: context, cleanupRequestedAt: cleanupRequestedAt)
+                imageURL.deletingLastPathComponent() == context.outputFolder,
+                shouldCleanUpCancelledDMG(
+                    at: imageURL,
+                    context: context,
+                    cleanupRequestedAt: cleanupRequestedAt
+                )
             else { return nil }
 
-            let mountPoints = (image["system-entities"] as? [[String: Any]])?
+            let mountPoints =
+                (image["system-entities"] as? [[String: Any]])?
                 .compactMap { $0["mount-point"] as? String }
                 .uniqued() ?? []
 
@@ -629,31 +816,46 @@ final class NotarizationManager: ObservableObject {
     }
 
     private func dmgEntries(in outputFolder: URL) -> [URL] {
-        guard let contents = try? FileManager.default.contentsOfDirectory(
-            at: outputFolder,
-            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey],
-            options: []
-        ) else { return [] }
+        guard
+            let contents = try? FileManager.default.contentsOfDirectory(
+                at: outputFolder,
+                includingPropertiesForKeys: [
+                    .isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey,
+                ],
+                options: []
+            )
+        else { return [] }
 
         return contents.filter { $0.pathExtension.lowercased() == "dmg" }
     }
 
-    private func shouldCleanUpCancelledDMG(at url: URL, context: BuildCleanupContext, cleanupRequestedAt: Date) -> Bool {
+    private func shouldCleanUpCancelledDMG(
+        at url: URL,
+        context: BuildCleanupContext,
+        cleanupRequestedAt: Date
+    ) -> Bool {
         let standardizedURL = url.resolvingSymlinksInPath().standardizedFileURL
         guard context.expectedDMGURLs.contains(standardizedURL) else {
             return false
         }
 
-        let resourceValues = try? standardizedURL.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
-        let timestamps = [resourceValues?.contentModificationDate, resourceValues?.creationDate].compactMap { $0 }
-        return timestamps.contains { $0 >= context.buildStartDate && $0 <= cleanupRequestedAt }
+        let resourceValues = try? standardizedURL.resourceValues(forKeys: [
+            .creationDateKey, .contentModificationDateKey,
+        ])
+        let timestamps = [
+            resourceValues?.contentModificationDate,
+            resourceValues?.creationDate,
+        ].compactMap { $0 }
+        return timestamps.contains {
+            $0 >= context.buildStartDate && $0 <= cleanupRequestedAt
+        }
     }
 
     private func removeItemWithRetries(at url: URL) async throws {
         var lastError: Error?
         var didSuccessfullyRequestRemoval = false
 
-        for attempt in 0 ..< 6 {
+        for attempt in 0..<6 {
             let fileExists = FileManager.default.fileExists(atPath: url.path)
             if !fileExists {
                 if lastError == nil || didSuccessfullyRequestRemoval {
@@ -688,7 +890,9 @@ final class NotarizationManager: ObservableObject {
         throw lastError ?? CocoaError(.fileWriteUnknown)
     }
 
-    private func runCleanupProcess(_ executable: String, args: [String]) async -> CleanupProcessResult {
+    private func runCleanupProcess(_ executable: String, args: [String]) async
+        -> CleanupProcessResult
+    {
         let state = CleanupProcessState()
 
         return await withTaskCancellationHandler {
@@ -701,7 +905,9 @@ final class NotarizationManager: ObservableObject {
                     process.arguments = args
 
                     var env = ProcessInfo.processInfo.environment
-                    env["PATH"] = Self.toolSearchPaths(environment: env).joined(separator: ":")
+                    env["PATH"] = Self.toolSearchPaths(environment: env).joined(
+                        separator: ":"
+                    )
                     process.environment = env
 
                     let outputPipe = Pipe()
@@ -712,11 +918,22 @@ final class NotarizationManager: ObservableObject {
 
                     do {
                         try process.run()
-                        let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
+                        let outputData = outputPipe.fileHandleForReading
+                            .readDataToEndOfFile()
                         process.waitUntilExit()
-                        state.finish(with: CleanupProcessResult(exitCode: process.terminationStatus, outputData: outputData))
+                        state.finish(
+                            with: CleanupProcessResult(
+                                exitCode: process.terminationStatus,
+                                outputData: outputData
+                            )
+                        )
                     } catch {
-                        state.finish(with: CleanupProcessResult(exitCode: 1, outputData: Data()))
+                        state.finish(
+                            with: CleanupProcessResult(
+                                exitCode: 1,
+                                outputData: Data()
+                            )
+                        )
                     }
                 }
             }
@@ -725,11 +942,16 @@ final class NotarizationManager: ObservableObject {
         }
     }
 
-    private func findExistingExpectedDMG(in outputFolder: URL, appURL: URL) -> URL? {
+    private func findExistingExpectedDMG(in outputFolder: URL, appURL: URL)
+        -> URL?
+    {
         for expectedURL in expectedDMGURLs(in: outputFolder, appURL: appURL) {
             var isDirectory = ObjCBool(false)
-            if FileManager.default.fileExists(atPath: expectedURL.path, isDirectory: &isDirectory),
-               !isDirectory.boolValue
+            if FileManager.default.fileExists(
+                atPath: expectedURL.path,
+                isDirectory: &isDirectory
+            ),
+                !isDirectory.boolValue
             {
                 return expectedURL
             }
@@ -739,7 +961,10 @@ final class NotarizationManager: ObservableObject {
 
     private func expectedDMGURLs(in outputFolder: URL, appURL: URL) -> [URL] {
         expectedDMGNames(for: appURL).map {
-            URL(fileURLWithPath: (outputFolder.path as NSString).appendingPathComponent($0))
+            URL(
+                fileURLWithPath: (outputFolder.path as NSString)
+                    .appendingPathComponent($0)
+            )
         }
     }
 
@@ -749,18 +974,24 @@ final class NotarizationManager: ObservableObject {
 
         if let bundle = Bundle(url: appURL) {
             let bundleNames = [
-                bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
+                bundle.object(forInfoDictionaryKey: "CFBundleDisplayName")
+                    as? String,
                 bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
             ]
 
             for bundleName in bundleNames {
-                let trimmedName = bundleName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let trimmedName =
+                    bundleName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    ?? ""
                 if !trimmedName.isEmpty {
                     baseNames.append(trimmedName)
                 }
             }
 
-            let trimmedVersion = (bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)?
+            let trimmedVersion =
+                (bundle.object(
+                    forInfoDictionaryKey: "CFBundleShortVersionString"
+                ) as? String)?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if let trimmedVersion, !trimmedVersion.isEmpty {
                 version = trimmedVersion
@@ -768,7 +999,8 @@ final class NotarizationManager: ObservableObject {
         }
 
         var seenBaseNames = Set<String>()
-        let expectedBaseNames = baseNames
+        let expectedBaseNames =
+            baseNames
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .filter { seenBaseNames.insert($0).inserted }
@@ -803,8 +1035,8 @@ final class NotarizationManager: ObservableObject {
     }
 }
 
-private extension Sequence where Element: Hashable {
-    func uniqued() -> [Element] {
+extension Sequence where Element: Hashable {
+    fileprivate func uniqued() -> [Element] {
         var seen = Set<Element>()
         return filter { seen.insert($0).inserted }
     }

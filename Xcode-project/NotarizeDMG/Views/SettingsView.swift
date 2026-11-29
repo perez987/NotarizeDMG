@@ -9,7 +9,8 @@ struct SettingsView: View {
     @State private var appleID = ""
     @State private var teamID = ""
     @State private var appPassword = ""
-    @AppStorage("deleteOutputDMGsOnCancel") private var deleteOutputDMGsOnCancel = false
+    @AppStorage("deleteOutputDMGsOnCancel") private
+        var deleteOutputDMGsOnCancel = false
 
     var body: some View {
         ZStack {
@@ -57,20 +58,36 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(NSLocalizedString("settings", comment: "Settings button"))
                     .font(.title2.weight(.semibold))
-                Text("\n• \(NSLocalizedString("code_signing", comment: "Code signing section title"))\n• \(NSLocalizedString("apple_developer_account", comment: "Apple developer section title"))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "\n• \(NSLocalizedString("code_signing", comment: "Code signing section title"))\n• \(NSLocalizedString("apple_developer_account", comment: "Apple developer section title"))"
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
             }
 
             Spacer()
         }
         .padding(18)
-        .glassCard(colorScheme: colorScheme, cornerRadius: 26, accentOpacity: 0.28)
+        .glassCard(
+            colorScheme: colorScheme,
+            cornerRadius: 26,
+            accentOpacity: 0.28
+        )
     }
 
     private var signingSection: some View {
-        settingsSection(title: NSLocalizedString("code_signing", comment: "Code signing section title")) {
-            fieldRow(NSLocalizedString("signing_identity", comment: "Signing identity field")) {
+        settingsSection(
+            title: NSLocalizedString(
+                "code_signing",
+                comment: "Code signing section title"
+            )
+        ) {
+            fieldRow(
+                NSLocalizedString(
+                    "signing_identity",
+                    comment: "Signing identity field"
+                )
+            ) {
                 VStack(alignment: .trailing, spacing: 8) {
                     inputField {
                         TextField("", text: $signingIdentity)
@@ -78,38 +95,70 @@ struct SettingsView: View {
                             .multilineTextAlignment(.trailing)
                             .foregroundStyle(.primary)
                     }
-                    .help(NSLocalizedString("signing_identity_example", comment: "Signing identity example"))
+                    .help(
+                        NSLocalizedString(
+                            "signing_identity_example",
+                            comment: "Signing identity example"
+                        )
+                    )
 
-                    Text(NSLocalizedString("signing_identity_example", comment: "Signing identity example"))
-                        .multilineTextAlignment(.trailing)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        NSLocalizedString(
+                            "signing_identity_example",
+                            comment: "Signing identity example"
+                        )
+                    )
+                    .multilineTextAlignment(.trailing)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
             }
         }
     }
 
     private var accountSection: some View {
-        settingsSection(title: NSLocalizedString("apple_developer_account", comment: "Apple developer section title")) {
+        settingsSection(
+            title: NSLocalizedString(
+                "apple_developer_account",
+                comment: "Apple developer section title"
+            )
+        ) {
             fieldRow(NSLocalizedString("apple_id", comment: "Apple ID field")) {
                 inputField {
-                    TextField(NSLocalizedString("apple_email_placeholder", comment: "Apple email placeholder"), text: $appleID)
-                        .textFieldStyle(.plain)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.primary)
+                    TextField(
+                        NSLocalizedString(
+                            "apple_email_placeholder",
+                            comment: "Apple email placeholder"
+                        ),
+                        text: $appleID
+                    )
+                    .textFieldStyle(.plain)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.primary)
                 }
             }
 
             fieldRow(NSLocalizedString("team_id", comment: "Team ID field")) {
                 inputField {
-                    TextField(NSLocalizedString("team_id_placeholder", comment: "Team ID placeholder"), text: $teamID)
-                        .textFieldStyle(.plain)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.primary)
+                    TextField(
+                        NSLocalizedString(
+                            "team_id_placeholder",
+                            comment: "Team ID placeholder"
+                        ),
+                        text: $teamID
+                    )
+                    .textFieldStyle(.plain)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.primary)
                 }
             }
 
-            fieldRow(NSLocalizedString("app_specific_password", comment: "App-specific password field")) {
+            fieldRow(
+                NSLocalizedString(
+                    "app_specific_password",
+                    comment: "App-specific password field"
+                )
+            ) {
                 VStack(alignment: .leading, spacing: 8) {
                     inputField {
                         SecureField("", text: $appPassword)
@@ -117,18 +166,29 @@ struct SettingsView: View {
                             .multilineTextAlignment(.trailing)
                             .foregroundStyle(.primary)
                     }
-                    Text(NSLocalizedString("app_specific_password_placeholder", comment: "App password example"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        NSLocalizedString(
+                            "app_specific_password_placeholder",
+                            comment: "App password example"
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
             }
 
-            let footerString = NSLocalizedString("generate_app_password_footer", comment: "App password footer")
-            Text((try? AttributedString(markdown: footerString)) ?? AttributedString(footerString))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
+            let footerString = NSLocalizedString(
+                "generate_app_password_footer",
+                comment: "App password footer"
+            )
+            Text(
+                (try? AttributedString(markdown: footerString))
+                    ?? AttributedString(footerString)
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
         }
         .padding(.bottom, 12)
     }
@@ -155,22 +215,45 @@ struct SettingsView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(signingIdentity.isEmpty || appleID.isEmpty || teamID.isEmpty || appPassword.isEmpty)
+            .disabled(
+                signingIdentity.isEmpty || appleID.isEmpty || teamID.isEmpty
+                    || appPassword.isEmpty
+            )
         }
         .padding(18)
-        .glassCard(colorScheme: colorScheme, cornerRadius: 24, accentOpacity: 0.16)
+        .glassCard(
+            colorScheme: colorScheme,
+            cornerRadius: 24,
+            accentOpacity: 0.16
+        )
     }
 
     private var cancellationSection: some View {
-        settingsSection(title: NSLocalizedString("cancellation", comment: "Cancellation settings section title")) {
+        settingsSection(
+            title: NSLocalizedString(
+                "cancellation",
+                comment: "Cancellation settings section title"
+            )
+        ) {
             Toggle(isOn: $deleteOutputDMGsOnCancel) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(NSLocalizedString("delete_output_dmgs_on_cancel", comment: "Delete output DMGs on cancel setting title"))
-                        .font(.body.weight(.medium))
-                    Text(NSLocalizedString("delete_output_dmgs_on_cancel_help", comment: "Delete output DMGs on cancel setting help"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        NSLocalizedString(
+                            "delete_output_dmgs_on_cancel",
+                            comment:
+                                "Delete output DMGs on cancel setting title"
+                        )
+                    )
+                    .font(.body.weight(.medium))
+                    Text(
+                        NSLocalizedString(
+                            "delete_output_dmgs_on_cancel_help",
+                            comment: "Delete output DMGs on cancel setting help"
+                        )
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .toggleStyle(.switch)
@@ -188,7 +271,11 @@ struct SettingsView: View {
             content()
         }
         .padding(18)
-        .glassCard(colorScheme: colorScheme, cornerRadius: 28, accentOpacity: 0.18)
+        .glassCard(
+            colorScheme: colorScheme,
+            cornerRadius: 28,
+            accentOpacity: 0.18
+        )
     }
 
     private func fieldRow<Content: View>(
@@ -205,7 +292,9 @@ struct SettingsView: View {
         }
     }
 
-    private func inputField<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func inputField<Content: View>(@ViewBuilder content: () -> Content)
+        -> some View
+    {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
@@ -220,7 +309,10 @@ struct SettingsView: View {
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(AppTheme.borderGradient(for: colorScheme), lineWidth: 1)
+                            .strokeBorder(
+                                AppTheme.borderGradient(for: colorScheme),
+                                lineWidth: 1
+                            )
                     }
             }
     }

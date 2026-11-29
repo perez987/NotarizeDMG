@@ -56,7 +56,14 @@ struct DSStoreWriter {
 
     func write(to url: URL) throws {
         var records = [Record]()
-        records.append(Record(filename: ".", structureID: "vSrn", dataType: "long", payload: Data(uint32: 1)))
+        records.append(
+            Record(
+                filename: ".",
+                structureID: "vSrn",
+                dataType: "long",
+                payload: Data(uint32: 1)
+            )
+        )
         for icon in iconPositions {
             var blob = Data()
             blob.appendUInt32(UInt32(truncatingIfNeeded: icon.x))
@@ -74,7 +81,8 @@ struct DSStoreWriter {
             "ShowTabView": false,
             "ShowToolbar": false,
             "SidebarWidth": 0,
-            "WindowBounds": "{{\(windowX), \(windowY)}, {\(windowWidth), \(windowHeight + 22)}}",
+            "WindowBounds":
+                "{{\(windowX), \(windowY)}, {\(windowWidth), \(windowHeight + 22)}}",
         ]
         records.append(Self.blobRecord(".", "bwsp", try Self.binaryPlist(bwsp)))
 
@@ -101,27 +109,36 @@ struct DSStoreWriter {
         }
         if let backgroundPath {
             icvp["backgroundType"] = 2
-            icvp["backgroundImageAlias"] = try MacAlias.create(path: backgroundPath)
+            icvp["backgroundImageAlias"] = try MacAlias.create(
+                path: backgroundPath
+            )
         }
         records.append(Self.blobRecord(".", "icvp", try Self.binaryPlist(icvp)))
 
         records.sort(by: Self.recordOrder)
 
         var node = Data()
-        node.appendUInt32(0) // leaf node: no rightmost child
+        node.appendUInt32(0)  // leaf node: no rightmost child
         node.appendUInt32(UInt32(records.count))
         for record in records { node.append(record.bytes) }
         guard node.count <= 3840 else { throw WriteError.tooManyRecords }
 
         var store = Self.template
-        store.replaceSubrange(76 ..< 80, with: Data(uint32: UInt32(records.count)))
-        store.replaceSubrange(4100 ..< 4100 + node.count, with: node)
+        store.replaceSubrange(
+            76..<80,
+            with: Data(uint32: UInt32(records.count))
+        )
+        store.replaceSubrange(4100..<4100 + node.count, with: node)
         try store.write(to: url)
     }
 
     // MARK: - Records
 
-    private static func blobRecord(_ filename: String, _ structureID: String, _ blob: Data) -> Record {
+    private static func blobRecord(
+        _ filename: String,
+        _ structureID: String,
+        _ blob: Data
+    ) -> Record {
         var payload = Data(uint32: UInt32(blob.count))
         payload.append(blob)
         // Names are stored fully decomposed, as on HFS+ (TN1150).
@@ -134,7 +151,11 @@ struct DSStoreWriter {
     }
 
     private static func binaryPlist(_ object: [String: Any]) throws -> Data {
-        try PropertyListSerialization.data(fromPropertyList: object, format: .binary, options: 0)
+        try PropertyListSerialization.data(
+            fromPropertyList: object,
+            format: .binary,
+            options: 0
+        )
     }
 
     /// Records are sorted by file name (HFS+ case-insensitive order), then structure id.
@@ -150,7 +171,8 @@ struct DSStoreWriter {
         func folded(_ string: String) -> [UInt16] {
             string.lowercased().utf16.filter { $0 != 0 }
         }
-        let lhs = folded(a), rhs = folded(b)
+        let lhs = folded(a)
+        let rhs = folded(b)
         for (x, y) in zip(lhs, rhs) where x != y {
             return x < y ? -1 : 1
         }
@@ -169,22 +191,34 @@ struct DSStoreWriter {
             (0x002E, "0800000008"),
             (0x0047, "02000000000000000700000001000010"),
             (0x0807, "01000000000000080b"),
-            (0x0C27, "0100000020000000010000004000000001000000800000000100000100000000010000020000000001000004"),
-            (0x0C5B, "0100001000000000010000200000000001000040000000000100008000000000010001000000000001000200000000000100040000000000010008000000000001001000000000000100200000000000010040000000000001008000000000000101000000000000010200000000000001040000000000000108000000000000011000000000000001200000000000000140"),
+            (
+                0x0C27,
+                "0100000020000000010000004000000001000000800000000100000100000000010000020000000001000004"
+            ),
+            (
+                0x0C5B,
+                "0100001000000000010000200000000001000040000000000100008000000000010001000000000001000200000000000100040000000000010008000000000001001000000000000100200000000000010040000000000001008000000000000101000000000000010200000000000001040000000000000108000000000000011000000000000001200000000000000140"
+            ),
             (0x2007, "03000000000000200b000000450000100c"),
             (0x240F, "01044453444200000001"),
-            (0x2430, "02000000200000006000000000000000010000008000000001000001000000000100000200000000010000040000000002000008000000280000000001000030"),
-            (0x2478, "01000040000000000100008000000000010001000000000001000200000000000100040000000000010008000000000001001000000000000100200000000000010040000000000001008000000000000101000000000000010200000000000001040000000000000108000000000000011000000000000001200000000000000140"),
+            (
+                0x2430,
+                "02000000200000006000000000000000010000008000000001000001000000000100000200000000010000040000000002000008000000280000000001000030"
+            ),
+            (
+                0x2478,
+                "01000040000000000100008000000000010001000000000001000200000000000100040000000000010008000000000001001000000000000100200000000000010040000000000001008000000000000101000000000000010200000000000001040000000000000108000000000000011000000000000001200000000000000140"
+            ),
         ]
         for (offset, hex) in runs {
             var bytes = [UInt8]()
             var index = hex.startIndex
             while index < hex.endIndex {
                 let next = hex.index(index, offsetBy: 2)
-                bytes.append(UInt8(hex[index ..< next], radix: 16)!)
+                bytes.append(UInt8(hex[index..<next], radix: 16)!)
                 index = next
             }
-            data.replaceSubrange(offset ..< offset + bytes.count, with: bytes)
+            data.replaceSubrange(offset..<offset + bytes.count, with: bytes)
         }
         return data
     }()
@@ -197,70 +231,86 @@ enum MacAlias {
         let target = try fileStatus(targetPath)
         let parentPath = (targetPath as NSString).deletingLastPathComponent
         let parent = try fileStatus(parentPath)
-        let volumePath = try findVolume(startPath: targetPath, startStat: target)
+        let volumePath = try findVolume(
+            startPath: targetPath,
+            startStat: target
+        )
         let volume = try fileStatus(volumePath)
         let isDirectory = (target.st_mode & S_IFMT) == S_IFDIR
 
-        guard let volumeName = try? URL(fileURLWithPath: volumePath).resourceValues(forKeys: [.volumeNameKey]).volumeName else {
-            throw DSStoreWriter.WriteError.aliasFailed("no volume name for \(volumePath)")
+        guard
+            let volumeName = try? URL(fileURLWithPath: volumePath)
+                .resourceValues(forKeys: [.volumeNameKey]).volumeName
+        else {
+            throw DSStoreWriter.WriteError.aliasFailed(
+                "no volume name for \(volumePath)"
+            )
         }
         let fileName = (targetPath as NSString).lastPathComponent
         let parentName = (parentPath as NSString).lastPathComponent
         guard targetPath.hasPrefix(volumePath) else {
-            throw DSStoreWriter.WriteError.aliasFailed("\(targetPath) is not inside \(volumePath)")
+            throw DSStoreWriter.WriteError.aliasFailed(
+                "\(targetPath) is not inside \(volumePath)"
+            )
         }
         let relativePath = String(targetPath.dropFirst(volumePath.count))
 
         var extras: [(type: Int16, data: Data)] = []
         extras.append((0, Data(parentName.utf8)))
-        extras.append((1, Data(uint32: UInt32(truncatingIfNeeded: parent.st_ino))))
+        extras.append(
+            (1, Data(uint32: UInt32(truncatingIfNeeded: parent.st_ino)))
+        )
         extras.append((14, utf16Counted(fileName)))
         extras.append((15, utf16Counted(volumeName)))
         extras.append((18, Data(relativePath.utf8)))
         extras.append((19, Data(volumePath.utf8)))
 
         var buf = Data()
-        buf.appendUInt32(0) // user type
-        buf.appendUInt16(0) // total length, set below
-        buf.appendUInt16(2) // version
+        buf.appendUInt32(0)  // user type
+        buf.appendUInt16(0)  // total length, set below
+        buf.appendUInt16(2)  // version
         buf.appendUInt16(isDirectory ? 1 : 0)
         buf.append(pascal(volumeName, size: 27))
         buf.appendUInt32(appleDate(volume.st_ctimespec))
         buf.append(contentsOf: Array("H+".utf8))
-        buf.appendUInt16(volumePath == "/" ? 0 : 5) // local : other
+        buf.appendUInt16(volumePath == "/" ? 0 : 5)  // local : other
         buf.appendUInt32(UInt32(truncatingIfNeeded: parent.st_ino))
         buf.append(pascal(fileName, size: 63))
         buf.appendUInt32(UInt32(truncatingIfNeeded: target.st_ino))
         buf.appendUInt32(appleDate(target.st_ctimespec))
-        buf.append(Data(count: 8)) // file type and creator
-        buf.appendUInt16(0xFFFF) // nlvlFrom = -1
-        buf.appendUInt16(0xFFFF) // nlvlTo = -1
-        buf.appendUInt32(0x0000_0D02) // volume attributes
-        buf.appendUInt16(0) // volume file system id
-        buf.append(Data(count: 10)) // reserved
+        buf.append(Data(count: 8))  // file type and creator
+        buf.appendUInt16(0xFFFF)  // nlvlFrom = -1
+        buf.appendUInt16(0xFFFF)  // nlvlTo = -1
+        buf.appendUInt32(0x0000_0D02)  // volume attributes
+        buf.appendUInt16(0)  // volume file system id
+        buf.append(Data(count: 10))  // reserved
         for extra in extras {
             buf.appendUInt16(UInt16(bitPattern: extra.type))
             buf.appendUInt16(UInt16(extra.data.count))
             buf.append(extra.data)
             if extra.data.count % 2 == 1 { buf.append(0) }
         }
-        buf.appendUInt16(0xFFFF) // end marker (-1)
+        buf.appendUInt16(0xFFFF)  // end marker (-1)
         buf.appendUInt16(0)
 
-        buf.replaceSubrange(4 ..< 6, with: Data(uint16: UInt16(buf.count)))
+        buf.replaceSubrange(4..<6, with: Data(uint16: UInt16(buf.count)))
         return buf
     }
 
     private static func fileStatus(_ path: String) throws -> stat {
         var info = stat()
         guard stat(path, &info) == 0 else {
-            throw DSStoreWriter.WriteError.aliasFailed("cannot stat \(path): \(String(cString: strerror(errno)))")
+            throw DSStoreWriter.WriteError.aliasFailed(
+                "cannot stat \(path): \(String(cString: strerror(errno)))"
+            )
         }
         return info
     }
 
     /// Walks up until the device changes (a mount point) or the root is reached.
-    private static func findVolume(startPath: String, startStat: stat) throws -> String {
+    private static func findVolume(startPath: String, startStat: stat) throws
+        -> String
+    {
         var lastPath = startPath
         var lastDev = startStat.st_dev
         var lastIno = startStat.st_ino
@@ -278,7 +328,9 @@ enum MacAlias {
 
     /// Seconds since 1904-01-01 UTC.
     private static func appleDate(_ time: timespec) -> UInt32 {
-        let seconds = Double(time.tv_sec) + Double(time.tv_nsec) / 1_000_000_000 + 2_082_844_800
+        let seconds =
+            Double(time.tv_sec) + Double(time.tv_nsec) / 1_000_000_000
+            + 2_082_844_800
         return UInt32(truncatingIfNeeded: Int64(seconds.rounded()))
     }
 

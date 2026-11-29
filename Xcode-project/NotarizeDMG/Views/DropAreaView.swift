@@ -33,16 +33,30 @@ struct DropAreaView: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .fill(AppTheme.accentGlow(for: colorScheme))
-                        .opacity(isTargeted ? (colorScheme == .dark ? 0.52 : 0.95) : (colorScheme == .dark ? 0.18 : 0.45))
+                        .opacity(
+                            isTargeted
+                                ? (colorScheme == .dark ? 0.52 : 0.95)
+                                : (colorScheme == .dark ? 0.18 : 0.45)
+                        )
                 }
                 .overlay {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .strokeBorder(
-                            isTargeted ? AppTheme.accentGradient : AppTheme.borderGradient(for: colorScheme),
-                            style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: [10, 6])
+                            isTargeted
+                                ? AppTheme.accentGradient
+                                : AppTheme.borderGradient(for: colorScheme),
+                            style: StrokeStyle(
+                                lineWidth: isTargeted ? 2 : 1.5,
+                                dash: [10, 6]
+                            )
                         )
                 }
-                .shadow(color: AppTheme.shadowColor(for: colorScheme), radius: 20, x: 0, y: 14)
+                .shadow(
+                    color: AppTheme.shadowColor(for: colorScheme),
+                    radius: 20,
+                    x: 0,
+                    y: 14
+                )
 
             VStack(spacing: 14) {
                 ZStack {
@@ -51,7 +65,12 @@ struct DropAreaView: View {
                         .opacity(isTargeted ? 0.9 : 0.72)
                         .frame(width: 68, height: 68)
                     Circle()
-                        .fill(AppTheme.raisedSurfaceFill(for: colorScheme, emphasized: true))
+                        .fill(
+                            AppTheme.raisedSurfaceFill(
+                                for: colorScheme,
+                                emphasized: true
+                            )
+                        )
                         .frame(width: 52, height: 52)
                     Image(systemName: iconName)
                         .font(.system(size: 28, weight: .semibold))
@@ -69,30 +88,52 @@ struct DropAreaView: View {
                             .truncationMode(.middle)
                     }
                 } else {
-                    Text(NSLocalizedString(placeholderKey, comment: "Drop placeholder"))
-                        .font(.headline.weight(.medium))
-                        .foregroundStyle(.primary.opacity(0.82))
+                    Text(
+                        NSLocalizedString(
+                            placeholderKey,
+                            comment: "Drop placeholder"
+                        )
+                    )
+                    .font(.headline.weight(.medium))
+                    .foregroundStyle(.primary.opacity(0.82))
                 }
 
-                Button(NSLocalizedString("browse", comment: "Browse button"), action: onBrowse)
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppTheme.secondaryProminentTint(for: colorScheme))
-                    .foregroundStyle(.primary)
+                Button(
+                    NSLocalizedString("browse", comment: "Browse button"),
+                    action: onBrowse
+                )
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.secondaryProminentTint(for: colorScheme))
+                .foregroundStyle(.primary)
             }
             .padding(24)
         }
         .frame(height: 188)
-        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: isTargeted)
-        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: fileURL)
-        .onDrop(of: [acceptedType, .fileURL], isTargeted: $isTargeted, perform: handleDrop)
+        .animation(
+            .spring(response: 0.28, dampingFraction: 0.86),
+            value: isTargeted
+        )
+        .animation(
+            .spring(response: 0.28, dampingFraction: 0.86),
+            value: fileURL
+        )
+        .onDrop(
+            of: [acceptedType, .fileURL],
+            isTargeted: $isTargeted,
+            perform: handleDrop
+        )
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        guard let provider = providers.first(where: {
-            $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
-        }) else { return false }
+        guard
+            let provider = providers.first(where: {
+                $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+            })
+        else { return false }
 
-        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, _ in
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) {
+            item,
+            _ in
             guard
                 let data = item as? Data,
                 let url = URL(dataRepresentation: data, relativeTo: nil)

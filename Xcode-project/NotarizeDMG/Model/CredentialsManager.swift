@@ -16,7 +16,9 @@ final class CredentialsManager: ObservableObject {
     private static let combinedKey = "credentials"
 
     /// Individual keys from the legacy (pre-combined) storage format.
-    private static let legacyKeys = ["signingIdentity", "appleID", "teamID", "appPassword"]
+    private static let legacyKeys = [
+        "signingIdentity", "appleID", "teamID", "appPassword",
+    ]
 
     private init() {
         load()
@@ -24,7 +26,8 @@ final class CredentialsManager: ObservableObject {
 
     /// True when every required field is non-empty.
     var isValid: Bool {
-        !signingIdentity.isEmpty && !appleID.isEmpty && !teamID.isEmpty && !appPassword.isEmpty
+        !signingIdentity.isEmpty && !appleID.isEmpty && !teamID.isEmpty
+            && !appPassword.isEmpty
     }
 
     /// Reads all credentials from the Keychain into the published properties.
@@ -37,10 +40,15 @@ final class CredentialsManager: ObservableObject {
             appPassword = dict["appPassword"] ?? ""
         } else {
             // Migrate from legacy individual keychain items if they exist.
-            let legacy = Dictionary(uniqueKeysWithValues: Self.legacyKeys.compactMap { key -> (String, String)? in
-                guard let value = KeychainHelper.load(key: key), !value.isEmpty else { return nil }
-                return (key, value)
-            })
+            let legacy = Dictionary(
+                uniqueKeysWithValues: Self.legacyKeys.compactMap {
+                    key -> (String, String)? in
+                    guard let value = KeychainHelper.load(key: key),
+                        !value.isEmpty
+                    else { return nil }
+                    return (key, value)
+                }
+            )
             if !legacy.isEmpty {
                 signingIdentity = legacy["signingIdentity"] ?? ""
                 appleID = legacy["appleID"] ?? ""

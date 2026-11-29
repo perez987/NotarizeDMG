@@ -29,7 +29,8 @@ enum AppTheme {
         )
     }
 
-    static func surfaceGradient(for colorScheme: ColorScheme) -> LinearGradient {
+    static func surfaceGradient(for colorScheme: ColorScheme) -> LinearGradient
+    {
         LinearGradient(
             colors: colorScheme == .dark
                 ? [
@@ -80,14 +81,16 @@ enum AppTheme {
     }
 
     static func shadowColor(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color.black.opacity(0.52) : Color.black.opacity(0.12)
+        colorScheme == .dark
+            ? Color.black.opacity(0.52) : Color.black.opacity(0.12)
     }
 
     static func cardMaterial(for colorScheme: ColorScheme) -> Material {
         colorScheme == .dark ? .regularMaterial : .ultraThinMaterial
     }
 
-    static func surfaceHighlight(for colorScheme: ColorScheme) -> LinearGradient {
+    static func surfaceHighlight(for colorScheme: ColorScheme) -> LinearGradient
+    {
         LinearGradient(
             colors: colorScheme == .dark
                 ? [
@@ -103,13 +106,17 @@ enum AppTheme {
         )
     }
 
-    static func raisedSurfaceFill(for colorScheme: ColorScheme, emphasized: Bool = false) -> Color {
+    static func raisedSurfaceFill(
+        for colorScheme: ColorScheme,
+        emphasized: Bool = false
+    ) -> Color {
         if colorScheme == .dark {
             return emphasized
                 ? Color(red: 0.26, green: 0.28, blue: 0.34).opacity(0.90)
                 : Color(red: 0.18, green: 0.19, blue: 0.24).opacity(0.82)
         }
-        return emphasized ? Color.white.opacity(0.34) : Color.white.opacity(0.20)
+        return emphasized
+            ? Color.white.opacity(0.34) : Color.white.opacity(0.20)
     }
 
     static func fieldFill(for colorScheme: ColorScheme) -> Color {
@@ -125,7 +132,8 @@ enum AppTheme {
     }
 
     static func warningFill(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color.orange.opacity(0.18) : Color.white.opacity(0.35)
+        colorScheme == .dark
+            ? Color.orange.opacity(0.18) : Color.white.opacity(0.35)
     }
 
     static func logBackground(for colorScheme: ColorScheme) -> Color {
@@ -135,7 +143,8 @@ enum AppTheme {
     }
 
     static func scrim(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color.black.opacity(0.42) : Color.black.opacity(0.18)
+        colorScheme == .dark
+            ? Color.black.opacity(0.42) : Color.black.opacity(0.18)
     }
 }
 
@@ -149,23 +158,46 @@ extension View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(AppTheme.cardMaterial(for: colorScheme))
                 .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(AppTheme.surfaceGradient(for: colorScheme))
+                    RoundedRectangle(
+                        cornerRadius: cornerRadius,
+                        style: .continuous
+                    )
+                    .fill(AppTheme.surfaceGradient(for: colorScheme))
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(AppTheme.surfaceHighlight(for: colorScheme))
+                    RoundedRectangle(
+                        cornerRadius: cornerRadius,
+                        style: .continuous
+                    )
+                    .fill(AppTheme.surfaceHighlight(for: colorScheme))
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(AppTheme.accentGlow(for: colorScheme))
-                        .opacity(colorScheme == .dark ? accentOpacity * 0.55 : accentOpacity)
+                    RoundedRectangle(
+                        cornerRadius: cornerRadius,
+                        style: .continuous
+                    )
+                    .fill(AppTheme.accentGlow(for: colorScheme))
+                    .opacity(
+                        colorScheme == .dark
+                            ? accentOpacity * 0.55 : accentOpacity
+                    )
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(AppTheme.borderGradient(for: colorScheme), lineWidth: 1)
+                    RoundedRectangle(
+                        cornerRadius: cornerRadius,
+                        style: .continuous
+                    )
+                    .strokeBorder(
+                        AppTheme.borderGradient(for: colorScheme),
+                        lineWidth: 1
+                    )
                 }
-                .shadow(color: AppTheme.shadowColor(for: colorScheme), radius: 18, x: 0, y: 12)
+                .shadow(
+                    color: AppTheme.shadowColor(for: colorScheme),
+                    radius: 18,
+                    x: 0,
+                    y: 12
+                )
         }
     }
 }

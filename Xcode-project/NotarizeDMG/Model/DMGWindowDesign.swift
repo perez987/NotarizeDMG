@@ -74,7 +74,10 @@ enum DMGWindowDesign {
 
         // From the app icon towards the Applications link, stopping short of both icons.
         let start = CGPoint(x: CGFloat(layout.appX), y: CGFloat(layout.appY))
-        let end = CGPoint(x: CGFloat(layout.applicationsX), y: CGFloat(layout.applicationsY))
+        let end = CGPoint(
+            x: CGFloat(layout.applicationsX),
+            y: CGFloat(layout.applicationsY)
+        )
         let dx = end.x - start.x
         let dy = end.y - start.y
         let distance = (dx * dx + dy * dy).squareRoot()
@@ -94,9 +97,13 @@ enum DMGWindowDesign {
             path.addLine(to: tip)
             path.move(to: CGPoint(x: back.x + uy * head, y: back.y - ux * head))
             path.addLine(to: tip)
-            path.addLine(to: CGPoint(x: back.x - uy * head, y: back.y + ux * head))
+            path.addLine(
+                to: CGPoint(x: back.x - uy * head, y: back.y + ux * head)
+            )
 
-            ctx.setStrokeColor(CGColor(srgbRed: 0.55, green: 0.55, blue: 0.57, alpha: 1))  // ≈ systemGray
+            ctx.setStrokeColor(
+                CGColor(srgbRed: 0.55, green: 0.55, blue: 0.57, alpha: 1)
+            )  // ≈ systemGray
             ctx.setLineWidth(arrowLineWidth)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
@@ -114,12 +121,16 @@ enum DMGWindowDesign {
     /// The build picks up the @2x file and joins both into a Retina TIFF.
     static func writeArrowPNGs(layout: Layout, to url: URL) throws {
         let base = url.deletingPathExtension().lastPathComponent
-        let url2x = url.deletingLastPathComponent().appendingPathComponent("\(base)@2x.png")
+        let url2x = url.deletingLastPathComponent().appendingPathComponent(
+            "\(base)@2x.png"
+        )
         try writePNG(arrowImage(layout: layout, scale: 1), scale: 1, to: url)
         try writePNG(arrowImage(layout: layout, scale: 2), scale: 2, to: url2x)
     }
 
-    private static func writePNG(_ image: CGImage, scale: Int, to url: URL) throws {
+    private static func writePNG(_ image: CGImage, scale: Int, to url: URL)
+        throws
+    {
         guard
             let dest = CGImageDestinationCreateWithURL(
                 url as CFURL,
@@ -135,7 +146,8 @@ enum DMGWindowDesign {
         CGImageDestinationAddImage(
             dest,
             image,
-            [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi] as CFDictionary
+            [kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi]
+                as CFDictionary
         )
         guard CGImageDestinationFinalize(dest) else {
             throw CocoaError(.fileWriteUnknown)

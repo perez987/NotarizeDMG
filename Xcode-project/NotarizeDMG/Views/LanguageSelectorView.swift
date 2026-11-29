@@ -34,7 +34,8 @@ struct LanguageSelectorView: View {
     }
 
     init() {
-        let currentLang = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?
+        let currentLang =
+            UserDefaults.standard.stringArray(forKey: "AppleLanguages")?
             .first?.components(separatedBy: "-").first
             ?? Locale.current.language.languageCode?.identifier
             ?? "en"
@@ -49,15 +50,27 @@ struct LanguageSelectorView: View {
 
             VStack(spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(NSLocalizedString("language_selector_title", comment: "Language selector title"))
-                        .font(.title2.weight(.semibold))
-                    Text(languages.first(where: { $0.code == selectedLanguage })?.name ?? "")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        NSLocalizedString(
+                            "language_selector_title",
+                            comment: "Language selector title"
+                        )
+                    )
+                    .font(.title2.weight(.semibold))
+                    Text(
+                        languages.first(where: { $0.code == selectedLanguage })?
+                            .name ?? ""
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
-                .glassCard(colorScheme: colorScheme, cornerRadius: 26, accentOpacity: 0.28)
+                .glassCard(
+                    colorScheme: colorScheme,
+                    cornerRadius: 26,
+                    accentOpacity: 0.28
+                )
 
                 VStack(spacing: 12) {
                     ForEach(languages) { language in
@@ -79,42 +92,77 @@ struct LanguageSelectorView: View {
 
                                 Spacer()
 
-                                Image(systemName: selectedLanguage == language.code ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(selectedLanguage == language.code ? AnyShapeStyle(AppTheme.accentGradient) : AnyShapeStyle(Color.secondary))
+                                Image(
+                                    systemName: selectedLanguage
+                                        == language.code
+                                        ? "checkmark.circle.fill" : "circle"
+                                )
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(
+                                    selectedLanguage == language.code
+                                        ? AnyShapeStyle(AppTheme.accentGradient)
+                                        : AnyShapeStyle(Color.secondary)
+                                )
                             }
                             .padding(16)
                             .frame(maxWidth: .infinity)
                             .background {
-                                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .fill(
-                                        AppTheme.raisedSurfaceFill(
-                                            for: colorScheme,
-                                            emphasized: selectedLanguage == language.code
-                                        )
+                                RoundedRectangle(
+                                    cornerRadius: 22,
+                                    style: .continuous
+                                )
+                                .fill(
+                                    AppTheme.raisedSurfaceFill(
+                                        for: colorScheme,
+                                        emphasized: selectedLanguage
+                                            == language.code
                                     )
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                            .fill(AppTheme.accentGlow(for: colorScheme))
-                                            .opacity(selectedLanguage == language.code ? (colorScheme == .dark ? 0.42 : 0.92) : (colorScheme == .dark ? 0.08 : 0.16))
-                                    }
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                            .strokeBorder(
-                                                selectedLanguage == language.code ? AppTheme.accentGradient : AppTheme.borderGradient(for: colorScheme),
-                                                lineWidth: selectedLanguage == language.code ? 1.6 : 1
-                                            )
-                                    }
+                                )
+                                .overlay {
+                                    RoundedRectangle(
+                                        cornerRadius: 22,
+                                        style: .continuous
+                                    )
+                                    .fill(AppTheme.accentGlow(for: colorScheme))
+                                    .opacity(
+                                        selectedLanguage == language.code
+                                            ? (colorScheme == .dark
+                                                ? 0.42 : 0.92)
+                                            : (colorScheme == .dark
+                                                ? 0.08 : 0.16)
+                                    )
+                                }
+                                .overlay {
+                                    RoundedRectangle(
+                                        cornerRadius: 22,
+                                        style: .continuous
+                                    )
+                                    .strokeBorder(
+                                        selectedLanguage == language.code
+                                            ? AppTheme.accentGradient
+                                            : AppTheme.borderGradient(
+                                                for: colorScheme
+                                            ),
+                                        lineWidth: selectedLanguage
+                                            == language.code ? 1.6 : 1
+                                    )
+                                }
                             }
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(18)
-                .glassCard(colorScheme: colorScheme, cornerRadius: 28, accentOpacity: 0.18)
+                .glassCard(
+                    colorScheme: colorScheme,
+                    cornerRadius: 28,
+                    accentOpacity: 0.18
+                )
 
                 HStack(spacing: 12) {
-                    Button(NSLocalizedString("cancel", comment: "Cancel button")) {
+                    Button(
+                        NSLocalizedString("cancel", comment: "Cancel button")
+                    ) {
                         dismiss()
                     }
                     .buttonStyle(.bordered)
@@ -123,7 +171,9 @@ struct LanguageSelectorView: View {
 
                     Spacer()
 
-                    Button(NSLocalizedString("accept", comment: "Accept button")) {
+                    Button(
+                        NSLocalizedString("accept", comment: "Accept button")
+                    ) {
                         if hasLanguageChanged {
                             saveLanguagePreference()
                             showRestartAlert = true
@@ -136,20 +186,32 @@ struct LanguageSelectorView: View {
                     .keyboardShortcut(.defaultAction)
                 }
                 .padding(18)
-                .glassCard(colorScheme: colorScheme, cornerRadius: 24, accentOpacity: 0.16)
+                .glassCard(
+                    colorScheme: colorScheme,
+                    cornerRadius: 24,
+                    accentOpacity: 0.16
+                )
             }
             .padding(20)
         }
         .frame(width: 380)
         .alert(
-            NSLocalizedString("language_changed_title", comment: "Language changed alert title"),
+            NSLocalizedString(
+                "language_changed_title",
+                comment: "Language changed alert title"
+            ),
             isPresented: $showRestartAlert
         ) {
             Button(NSLocalizedString("ok", comment: "OK button")) {
                 dismiss()
             }
         } message: {
-            Text(NSLocalizedString("language_changed_message", comment: "Language changed message"))
+            Text(
+                NSLocalizedString(
+                    "language_changed_message",
+                    comment: "Language changed message"
+                )
+            )
         }
     }
 

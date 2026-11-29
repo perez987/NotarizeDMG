@@ -27,7 +27,9 @@ struct AppdmgBuilder {
             var y: Int
 
             /// The item's name inside the volume.
-            var displayName: String { name ?? (path as NSString).lastPathComponent }
+            var displayName: String {
+                name ?? (path as NSString).lastPathComponent
+            }
         }
 
         var title: String
@@ -75,13 +77,20 @@ struct AppdmgBuilder {
 
     /// `<CFBundleDisplayName|CFBundleName> <CFBundleShortVersionString>`, falling back to
     /// the `.app` file name; no version part when the app has none.
-    static func dmgBaseName(for appURL: URL) -> (name: String, version: String?) {
-        let info = NSDictionary(contentsOf: appURL.appendingPathComponent("Contents/Info.plist"))
+    static func dmgBaseName(for appURL: URL) -> (name: String, version: String?)
+    {
+        let info = NSDictionary(
+            contentsOf: appURL.appendingPathComponent("Contents/Info.plist")
+        )
         func value(_ key: String) -> String? {
-            let trimmed = (info?[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let trimmed =
+                (info?[key] as? String)?.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ) ?? ""
             return trimmed.isEmpty ? nil : trimmed
         }
-        let name = value("CFBundleDisplayName")
+        let name =
+            value("CFBundleDisplayName")
             ?? value("CFBundleName")
             ?? appURL.deletingPathExtension().lastPathComponent
         return (name, value("CFBundleShortVersionString"))
@@ -97,7 +106,8 @@ struct AppdmgBuilder {
         outputFolder: URL,
         templateURL: URL? = bundledTemplateURL
     ) throws -> Invocation {
-        guard let templateURL, let data = try? Data(contentsOf: templateURL) else {
+        guard let templateURL, let data = try? Data(contentsOf: templateURL)
+        else {
             throw BuildError.templateMissing
         }
         let parsed: Any
@@ -116,15 +126,20 @@ struct AppdmgBuilder {
 
         // The .app goes into the first `file` entry (added if the template has none).
         var contents = spec["contents"] as? [[String: Any]] ?? []
-        if let index = contents.firstIndex(where: { $0["type"] as? String == "file" }) {
+        if let index = contents.firstIndex(where: {
+            $0["type"] as? String == "file"
+        }) {
             contents[index]["path"] = appURL.path
         } else {
-            contents.insert([
-                "x": DMGWindowDesign.defaultLayout.appX,
-                "y": DMGWindowDesign.defaultLayout.appY,
-                "type": "file",
-                "path": appURL.path,
-            ], at: 0)
+            contents.insert(
+                [
+                    "x": DMGWindowDesign.defaultLayout.appX,
+                    "y": DMGWindowDesign.defaultLayout.appY,
+                    "type": "file",
+                    "path": appURL.path,
+                ],
+                at: 0
+            )
         }
         spec["contents"] = contents
 
@@ -133,18 +148,26 @@ struct AppdmgBuilder {
             .appendingPathComponent("NotarizeDMG-build", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         do {
-            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: work,
+                withIntermediateDirectories: true
+            )
 
             // The spec's `background` names the picture; NotarizeDMG draws the arrow in it.
             var backgroundURL: URL?
-            if let background = spec["background"] as? String, !background.isEmpty {
-                let baseName = URL(fileURLWithPath: background).deletingPathExtension().lastPathComponent
+            if let background = spec["background"] as? String,
+                !background.isEmpty
+            {
+                let baseName = URL(fileURLWithPath: background)
+                    .deletingPathExtension().lastPathComponent
                 let url = work.appendingPathComponent("\(baseName).png")
                 try DMGWindowDesign.writeArrowPNGs(layout: layout, to: url)
                 backgroundURL = url
             }
 
-            let dmgURL = outputFolder.appendingPathComponent(dmgFileName(for: appURL))
+            let dmgURL = outputFolder.appendingPathComponent(
+                dmgFileName(for: appURL)
+            )
             return Invocation(
                 spec: try parsedSpec(spec, background: backgroundURL),
                 dmgURL: dmgURL,
@@ -158,41 +181,75 @@ struct AppdmgBuilder {
     }
 
     /// Checks the filled-in spec the way appdmg's JSON schema does, for the keys used here.
-    private static func parsedSpec(_ spec: [String: Any], background: URL?) throws -> Spec {
+    private static func parsedSpec(_ spec: [String: Any], background: URL?)
+        throws -> Spec
+    {
         func int(_ value: Any?) -> Int? { (value as? NSNumber)?.intValue }
 
-        let items: [Spec.Item] = try (spec["contents"] as? [[String: Any]] ?? []).enumerated().map { index, entry in
-            guard let kindName = entry["type"] as? String, let kind = Spec.Item.Kind(rawValue: kindName) else {
-                throw BuildError.templateInvalid("contents[\(index)].type must be \"file\" or \"link\"")
+        let items: [Spec.Item] = try
+            (spec["contents"] as? [[String: Any]] ?? []).enumerated().map {
+                index,
+                entry in
+                guard let kindName = entry["type"] as? String,
+                    let kind = Spec.Item.Kind(rawValue: kindName)
+                else {
+                    throw BuildError.templateInvalid(
+                        "contents[\(index)].type must be \"file\" or \"link\""
+                    )
+                }
+                guard let path = entry["path"] as? String, !path.isEmpty else {
+                    throw BuildError.templateInvalid(
+                        "contents[\(index)].path is missing"
+                    )
+                }
+                guard let x = int(entry["x"]), let y = int(entry["y"]) else {
+                    throw BuildError.templateInvalid(
+                        "contents[\(index)] needs x and y"
+                    )
+                }
+                return Spec.Item(
+                    kind: kind,
+                    path: path,
+                    name: entry["name"] as? String,
+                    x: x,
+                    y: y
+                )
             }
-            guard let path = entry["path"] as? String, !path.isEmpty else {
-                throw BuildError.templateInvalid("contents[\(index)].path is missing")
-            }
-            guard let x = int(entry["x"]), let y = int(entry["y"]) else {
-                throw BuildError.templateInvalid("contents[\(index)] needs x and y")
-            }
-            return Spec.Item(kind: kind, path: path, name: entry["name"] as? String, x: x, y: y)
-        }
 
         let window = spec["window"] as? [String: Any]
         let position = window?["position"] as? [String: Any]
         let size = window?["size"] as? [String: Any]
         let format = spec["format"] as? String ?? "UDZO"
         let filesystem = spec["filesystem"] as? String ?? "HFS+"
-        guard ["UDRW", "UDRO", "UDCO", "UDZO", "UDBZ", "ULFO", "ULMO"].contains(format) else {
-            throw BuildError.templateInvalid("format \(format) is not supported")
+        guard
+            ["UDRW", "UDRO", "UDCO", "UDZO", "UDBZ", "ULFO", "ULMO"].contains(
+                format
+            )
+        else {
+            throw BuildError.templateInvalid(
+                "format \(format) is not supported"
+            )
         }
         guard ["HFS+", "APFS"].contains(filesystem) else {
-            throw BuildError.templateInvalid("filesystem \(filesystem) is not supported")
+            throw BuildError.templateInvalid(
+                "filesystem \(filesystem) is not supported"
+            )
         }
 
         return Spec(
             title: spec["title"] as? String ?? "",
             background: background,
-            backgroundColor: (spec["background-color"] as? String).flatMap(rgbColor),
+            backgroundColor: (spec["background-color"] as? String).flatMap(
+                rgbColor
+            ),
             iconSize: int(spec["icon-size"]) ?? 80,
-            windowPosition: position.flatMap { p in int(p["x"]).flatMap { x in int(p["y"]).map { (x, $0) } } },
-            windowSize: size.flatMap { s in int(s["width"]).flatMap { w in int(s["height"]).map { (w, $0) } } },
+            windowPosition: position.flatMap { p in
+                int(p["x"]).flatMap { x in int(p["y"]).map { (x, $0) } }
+            },
+            windowSize: size.flatMap { s in
+                int(s["width"]).flatMap { w in int(s["height"]).map { (w, $0) }
+                }
+            },
             format: format,
             filesystem: filesystem,
             contents: items
@@ -205,25 +262,36 @@ struct AppdmgBuilder {
         guard hex.hasPrefix("#") else { return nil }
         hex.removeFirst()
         if hex.count == 3 { hex = hex.map { "\($0)\($0)" }.joined() }
-        guard hex.count == 6, let value = UInt32(hex, radix: 16) else { return nil }
-        return (Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255, Double(value & 0xFF) / 255)
+        guard hex.count == 6, let value = UInt32(hex, radix: 16) else {
+            return nil
+        }
+        return (
+            Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255,
+            Double(value & 0xFF) / 255
+        )
     }
 
     /// Window and icon geometry from the spec, for drawing the arrow.
-    private static func layout(from spec: [String: Any]) -> DMGWindowDesign.Layout {
+    private static func layout(from spec: [String: Any])
+        -> DMGWindowDesign.Layout
+    {
         var layout = DMGWindowDesign.defaultLayout
-        if let size = (spec["window"] as? [String: Any])?["size"] as? [String: Any] {
+        if let size = (spec["window"] as? [String: Any])?["size"]
+            as? [String: Any]
+        {
             layout.windowWidth = size["width"] as? Int ?? layout.windowWidth
             layout.windowHeight = size["height"] as? Int ?? layout.windowHeight
         }
         layout.iconSize = spec["icon-size"] as? Int ?? layout.iconSize
 
         let contents = spec["contents"] as? [[String: Any]] ?? []
-        if let app = contents.first(where: { $0["type"] as? String == "file" }) {
+        if let app = contents.first(where: { $0["type"] as? String == "file" })
+        {
             layout.appX = app["x"] as? Int ?? layout.appX
             layout.appY = app["y"] as? Int ?? layout.appY
         }
-        if let link = contents.first(where: { $0["type"] as? String == "link" }) {
+        if let link = contents.first(where: { $0["type"] as? String == "link" })
+        {
             layout.applicationsX = link["x"] as? Int ?? layout.applicationsX
             layout.applicationsY = link["y"] as? Int ?? layout.applicationsY
         }
